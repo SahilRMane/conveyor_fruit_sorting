@@ -12,14 +12,13 @@ import xml.etree.ElementTree as ET
 
 import numpy as np
 import rclpy
-import yaml
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 
 M5D = Path(__file__).resolve().parent.parent / 'M5D-live-selector'
 sys.path.insert(0, str(M5D))
 from prepare_m5d import config as moving_config, load_case, read, require, sha
-from probe_m5d import image_features, model_for
+from probe_m5d import image_features, model_for, panda_model, pose_targets, bias_path
 from utility_core import VIEWS, choose_view, predict
 from carried_checks import planning_configuration
 from filter_core import forecast
@@ -54,36 +53,25 @@ def check_proposals(folder, suite):
                     and report['proposal']['class_id'] == case['expected_class'], 'M5D proposal differs: ' + name)
 
 
-def panda_model(scene):
-    tree = ET.parse(scene)
-    # The right scene includes the original Panda model from another directory.
-    source, = [scene.parent / node.attrib['file'] for node in tree.findall('include')
-               if Path(node.attrib['file']).name == 'panda.xml']
-    return source
-
-
 def reset_reference(scene):
     key = ET.parse(panda_model(scene)).find(".//key[@name='home']")
     return {name: [float(v) for v in key.get(name, ' '.join(['0'] * 15)).split()]
             for name in ('qpos', 'qvel', 'ctrl')}
 
 
-def pose_targets(suite, scene):
-    bias = read(Path(__file__).with_name('pose-bias.json'))
-    require(sha(suite['poses']) == suite['poses_sha256'] == bias['poses_sha256']
-            and sha(panda_model(scene)) == bias['panda_sha256'], 'Inspection pose or Panda model differs')
-    poses = yaml.safe_load(Path(suite['poses']).read_text())['views']
-    result = {}
-    for name in ('assess', *VIEWS):
-        offsets = np.asarray(bias['offsets'][name])
-        require(offsets.shape == (7,) and np.isfinite(offsets).all() and np.max(np.abs(offsets)) <= .02,
-                'Inspection pose offset exceeds its bound')
-        result[name] = (np.asarray(poses[name]['joints']) + offsets).tolist()
-    return result
-
-
 def capture(control, pose, out):
     control.move(pose)
+    if pose == 'assess' and control.mc['belt_speed_m_s'] < 0:
+        # Arrive early under the full measured motion budget. At the stationary
+        # wrist pose, admit only a new capture with its own pickup reserve.
+        control.operation = None
+        def ready():
+            require(control.owner.get('owner') == 'HOLD' and not control.owner.get('busy'),
+                    'Lost HOLD while waiting for inbound capture')
+            return control.target()['predicted_x_m'] <= control.mc['capture_trigger_x_m']
+        control.until(ready, timeout=50., sim_timeout=42.)
+        control.costs['inbound_capture'] = 0.
+        control.begin_operation('inbound_capture', capture=True)
     sample, = control.capture(pose, out)
     sample['class_evidence'] = sample.pop('classifier_diagnostic_only')
     sample['track_binding'] = bind_capture(sample, list(control.history), control.episode, control.bound_track,
@@ -199,7 +187,7 @@ def run(args, suite, case, model):
     report = dict(checkpoint='M5E', case=args.case, status='FAIL', full_M5_gate_passed=False,
                   selector_sha256=suite['selector_sha256'], suite_sha256=sha(args.suite_dir / 'suite.json'),
                   source_sha256=sha(__file__), output_directory=str(out),
-                  pose_bias_sha256=sha(Path(__file__).with_name('pose-bias.json')),
+                  pose_bias_sha256=sha(bias_path(suite)),
                   physical_grasp='NOT_RUN', placement_status='NOT_RUN', final_reset_status='NOT_RUN')
     try:
         control.startup()

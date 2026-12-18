@@ -44,3 +44,20 @@ class BatchAcceptanceTest(unittest.TestCase):
         report['pass_physical']['exit_verified'] = False
         with self.assertRaisesRegex(ValueError, 'supported exit'):
             check_episode(report, case, frozen)
+
+
+class DiscoveryTests(unittest.TestCase):
+    def test_require_all_camera_subscribers_in_root_namespace(self):
+        from types import SimpleNamespace as S
+        topics = {
+            '/camera/overhead/image_raw': ['handle_localizer'],
+            '/sorting/perception/overhead/handle_observation': ['camera_motion_filter'],
+            '/sorting/m4c/targets': ['camera_grasp_scene','policy'],
+        }
+        def endpoints(topic):
+            return [S(node_namespace='/',node_name=n) for n in topics[topic]] + [
+                S(node_namespace='/other',node_name='pickup')]
+        node=S(get_subscriptions_info_by_topic=endpoints)
+        self.assertFalse(run_episode.graph_ready(node,'policy','pickup'))
+        topics['/sorting/m4c/targets'].append('pickup')
+        self.assertTrue(run_episode.graph_ready(node,'policy','pickup'))

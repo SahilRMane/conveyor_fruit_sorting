@@ -34,7 +34,8 @@ def inspect(control, output, limits, suite, model):
 
     try:
         control.wait_sim(2.)
-        control.until(lambda: control.target()['predicted_x_m'] >= mc['assess_trigger_x_m'],
+        direction = -1 if mc['belt_speed_m_s'] < 0 else 1
+        control.until(lambda: direction*(control.target()['predicted_x_m']-mc['assess_trigger_x_m']) >= 0,
                       timeout=mc['entry_wait_wall_s'], sim_timeout=mc['entry_wait_sim_s'])
         control.begin_operation('initial_assess', capture=True)
         evidence = capture(control, view, output)

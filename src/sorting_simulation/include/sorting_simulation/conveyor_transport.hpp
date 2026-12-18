@@ -4,6 +4,7 @@
 
 namespace sorting_simulation {
 struct ConveyorParameters {
+  bool inbound=false;
   double speed_limit=0.10,force_limit=8.0,kp=100.0,ki=400.0;
   double x_min=0.42,x_max=0.88,y_limit=0.16,surface_z=0.30,rest_z=0.306;
 };
@@ -25,15 +26,19 @@ public:
     velocity_address_=m->jnt_dofadr[joint];position_address_=m->jnt_qposadr[joint];
   }
   void reset() {integral_=0;unsupported_seconds_=0;}
+  bool accepts(double speed) const {
+    const double directed=p_.inbound ? -speed : speed;
+    return std::isfinite(speed) && directed>=0 && directed<=p_.speed_limit;
+  }
   ConveyorState apply(mjData* d,double speed,bool fresh) {
     ConveyorState s;s.fresh=fresh;
-    s.speed=(fresh && std::isfinite(speed) && speed>=0 && speed<=p_.speed_limit)?speed:0;
+    s.speed=(fresh && accepts(speed))?speed:0;
     s.vx=d->qvel[velocity_address_];
     double x=d->qpos[position_address_],y=d->qpos[position_address_+1],z=d->qpos[position_address_+2];
     s.in_region=x>=p_.x_min && x<=p_.x_max && std::fabs(y)<=p_.y_limit;
     s.support=sample(model_,d,ids_).support_N;
     s.supported=s.support>0.5 && std::fabs(z-p_.rest_z)<0.002;
-    s.active=s.speed>0 && s.in_region && s.supported;
+    s.active=s.speed!=0 && s.in_region && s.supported;
     if(s.active) {
       unsupported_seconds_=0;
       double error=s.speed-s.vx;

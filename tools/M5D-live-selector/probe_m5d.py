@@ -4,6 +4,7 @@
 import argparse
 import json
 import math
+import xml.etree.ElementTree as ET
 from pathlib import Path
 import sys
 
@@ -16,6 +17,36 @@ from m4c_core import DeadlinePass, pick_reserve
 from m4c_timing import FullCollectionWindow
 from m4d_runtime import IntegratedExecutor
 from utility_core import VIEWS, assess_features, choose_view, predict
+
+
+def panda_model(scene):
+    tree = ET.parse(scene)
+    # The right scene includes the original Panda model from another directory.
+    source, = [scene.parent / node.attrib['file'] for node in tree.findall('include')
+               if Path(node.attrib['file']).name == 'panda.xml']
+    return source
+
+
+def bias_path(suite):
+    if 'pose_bias' in suite:
+        path = Path(suite['pose_bias'])
+        require(sha(path) == suite['pose_bias_sha256'], 'Suite pose calibration differs')
+        return path
+    return Path(__file__).resolve().parents[1]/'M5E-learned-sorting/pose-bias.json'
+
+
+def pose_targets(suite, scene):
+    bias = read(bias_path(suite))
+    require(sha(suite['poses']) == suite['poses_sha256'] == bias['poses_sha256']
+            and sha(panda_model(scene)) == bias['panda_sha256'], 'Inspection pose or Panda model differs')
+    poses = yaml.safe_load(Path(suite['poses']).read_text())['views']
+    result = {}
+    for name in ('assess', *VIEWS):
+        offsets = np.asarray(bias['offsets'][name])
+        require(offsets.shape == (7,) and np.isfinite(offsets).all() and np.max(np.abs(offsets)) <= .02,
+                'Inspection pose offset exceeds its bound')
+        result[name] = (np.asarray(poses[name]['joints']) + offsets).tolist()
+    return result
 
 
 def model_for(suite):
@@ -87,7 +118,11 @@ def probe(args, suite, case, model):
     folder = Path(suite['preflight']) / 'inspection'
     preflight = read(folder / 'preflight.json')
     preflight['scene_paths']['m5d'] = case['scene']
-    joints = {name: item['joints'] for name, item in yaml.safe_load(Path(suite['poses']).read_text())['views'].items()}
+    if 'pose_bias' in suite:
+        reference = Path(suite['cases']['left']['scene']) if args.case == 'late' else Path(case['scene'])
+        joints = pose_targets(suite, reference)
+    else:
+        joints = {name: item['joints'] for name, item in yaml.safe_load(Path(suite['poses']).read_text())['views'].items()}
     settings = config()
     # shortcut: fixed assess trigger for these covers; remeasure for a new belt speed.
     settings.update(assess_trigger_x_m=.532, entry_wait_sim_s=85.)

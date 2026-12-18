@@ -22,12 +22,20 @@ class ConveyorPlugin : public mujoco_ros2_control_plugins::MuJoCoROS2ControlPlug
 public:
   bool init(rclcpp::Node::SharedPtr node,const mjModel* model,mjData*) override {
     try {
-      transport_=std::make_unique<ConveyorTransport>(model);ids_=std::make_unique<SceneIds>(model);
+      ConveyorParameters settings;
+      // Only a dedicated inbound scene can accept negative velocity commands.
+      const int flag=mj_name2id(model,mjOBJ_NUMERIC,"inbound_conveyor");
+      if(flag>=0) {
+        if(model->numeric_size[flag]!=1 || model->numeric_data[model->numeric_adr[flag]]!=1)
+          throw std::runtime_error("Invalid inbound conveyor marker");
+        settings.inbound=true;
+      }
+      transport_=std::make_unique<ConveyorTransport>(model,settings);ids_=std::make_unique<SceneIds>(model);
       state_=node->create_publisher<std_msgs::msg::String>("/sorting/ground_truth/conveyor_state",10);
       command_=node->create_subscription<std_msgs::msg::Float64>("/sorting/conveyor_command",1,
         [this,node](std_msgs::msg::Float64::ConstSharedPtr msg) {
-          bool valid=std::isfinite(msg->data) && msg->data>=0 && msg->data<=0.10;
-          if(!valid) RCLCPP_ERROR(node->get_logger(),"Conveyor command rejected; use 0..0.10 m/s");
+          bool valid=transport_->accepts(msg->data);
+          if(!valid) RCLCPP_ERROR(node->get_logger(),"Conveyor command rejected; wrong direction or speed outside 0..0.10 m/s magnitude");
           speed_.store(valid?msg->data:0);received_.store(now());
         });
       return true;

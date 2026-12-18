@@ -2,7 +2,7 @@
 
 ## Automated tests
 
-The current suite contains 754 passing tests.
+The M5F reference environment recorded 754 passing tests before the control comparison additions.
 Build and source the workspace first.
 
 ```bash
@@ -49,8 +49,7 @@ Moving active inspection uses a 0.001 m/s engineering configuration.
 All seven M4C cases passed functional, timing and final HOLD checks.
 M4D.2 connects the inspected route to physical pickup and placement.
 Both clear-view direct physical pilots passed.
-Full partial-view inspection with physical pickup remains pending.
-The ten seeded autonomous inspect/pick/pass episodes remain pending.
+The ten seeded M4 episodes and eleven M5F episodes passed in their recorded environments.
 Real fruit recognition, hardware transfer and held-out stress benchmarks are future evaluation areas.
 
 See [Running](RUNNING.md) for supported validation commands.
@@ -61,4 +60,4 @@ M4D retains evidence images in a bounded memory queue during control.
 PNG encoding and disk writes occur after control stops.
 
 The red partial-view physical pilot passed inspection, placement and reset.
-The matching green partial-view physical pilot remains pending.
+See [Status](../STATUS.md) for the subsequent two-bin M5 pilots and [Control comparison](CONTROL_COMPARISON.md) for the new regression and held-out commands.

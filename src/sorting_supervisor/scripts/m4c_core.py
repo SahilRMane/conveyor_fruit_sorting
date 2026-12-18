@@ -23,8 +23,10 @@ def remaining(snapshot, now_ns, c, filter_config, *, tracking_view="overhead"):
             and np.allclose(cov,cov.T) and np.linalg.eigvalsh(cov).min()>=-1e-12, 'Invalid overhead state or covariance')
     x,p=forecast(state,cov,age,filter_config)
     sigma_x, sigma_v = math.sqrt(max(0.,p[0,0])), math.sqrt(max(0.,p[2,2]))
-    require(x[2] >= -c['uncertainty_sigma']*sigma_v, 'Reverse motion is outside M4C')
-    horizon=time_to_exit(float(x[0]),max(0.,float(x[2])),sigma_x,sigma_v,c)
+    direction = -1 if c.get('belt_speed_m_s', 0.) < 0 else 1
+    require(direction*x[2] >= -c['uncertainty_sigma']*sigma_v, 'Reverse motion is outside M4C')
+    horizon=time_to_exit(direction*float(x[0]),max(0.,direction*float(x[2])),sigma_x,sigma_v,
+                         dict(c, exit_x_m=-c['exit_x_m']) if direction < 0 else c)
     return dict(remaining_s=horizon, predicted_x_m=float(x[0]), velocity_m_s=float(x[2]),
                 position_sigma_m=sigma_x,velocity_sigma_m_s=sigma_v,capture_ns=snapshot['capture_ns'])
 

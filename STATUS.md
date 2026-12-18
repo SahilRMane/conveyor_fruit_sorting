@@ -15,3 +15,31 @@ The supervisor keeps arm command ownership exclusive.
 These results use simulated trays with red and green cues.
 The current code includes a two-view selector, independent evaluation and NVIDIA camera rendering.
 The source tree includes the benchmark code. Run reports and trained selector files are generated locally.
+
+## After M5F (4a8cc79)
+
+The [control comparison](docs/CONTROL_COMPARISON.md) adds opt-in predictive interception, one bounded pregrasp reacquisition and matched development and held-out appearance runs. Each profile schedules 11 conditions across three modes at 1 mm/s. The completed development and inbound batches are summarized below. The recorded M5F results above apply to the earlier revision.
+
+The node-free delayed-integrator demo gave 5.381 mm nominal approach RMS for baseline and 5.389 mm for predictive control. With one dropped frame the recovery mode braked once and resumed after 20 ms. These are synthetic controller checks only. See below for the separate MuJoCo measurements.
+
+The [tracker](IMPLEMENTATION_TRACKER.md) separates current runs from historical M5F. The updated build passed 777 repository tests, 37 tool tests and six stationary pilots. The engineering stress test completed 40 of 90 delayed-integrator traces. Fifty traces stopped on freshness, recovery or deadline limits. The [offline MobileNetV3 experiments](tools/fruit_recognition/README.md) failed acceptance, so the baseline remains in use.
+
+## Current simulation results
+
+| Run | Passed | Failed | Unexecuted | Finding |
+|---|---:|---:|---:|---|
+| M4 seeded | 10 | 0 | 0 | All expected actions |
+| M5F revised runner | 11 | 0 | 0 | Five correct sorts, six exits and all resets |
+| Inbound | 6 | 0 | 0 | All three modes placed red in A and green in B while tracking inbound trays |
+| Development | 33 | 0 | 0 | Five correct sorts and six verified exits per mode |
+| Held-out 01 | 6 | 1 | 26 | Stale wall feedback |
+| Held-out 02 | 7 | 1 | 25 | Stale simulation feedback |
+| Held-out 03 | 2 | 1 | 30 | Stale simulation feedback |
+| Held-out 04 | 4 | 1 | 28 | Camera delivery over budget |
+| Held-out 01 with supplements | 9 | 4 | 20 | Retains the first seven results. Stopped on lost Servo input in case 13 |
+
+**Release gate failed.** The last row includes the first held-out attempt. Never add them together. Supplements only ran previously unexecuted cases. The final stop occurred during transfer. HOLD and pause were verified, with zero overlaps. Neither placement nor reset was verified. The runner permits continuation after narrowly defined pre-grasp timing failures only. Investigate host responsiveness before a fresh replication. Keep the original conditions frozen.
+
+![Per-sort tracking and closure error](docs/comparison.png)
+
+In development, predictive control reduced mean per-sort tracking RMS from 0.330 to 0.312 mm while closure error increased from 0.040 to 0.077 mm. Only five matched sorts per mode were available. Recovery did not activate during the successful batches. [Measured summaries](docs/measured-results.json) retain the failed attempts. The separate [realistic fruit scenes and photo results](tools/produce/README.md) are offline experiments. The robot still sorts using simulated color cues.

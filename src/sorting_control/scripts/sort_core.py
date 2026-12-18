@@ -1,5 +1,6 @@
 """Class routing and estimated placement guards; no simulator state inputs."""
 import numpy as np
+from scipy.spatial.transform import Rotation
 from ownership_core import require
 from camera_scene import TRAY_IDS,SUPPORT_CONTACT_IDS,scene_for_camera
 
@@ -28,7 +29,6 @@ def resting_pose_from_release(world,bin_id,c):
 def placement_scene(template,target,base_settings,allow,relative,source_contact,floor_id='',placed=None):
     if placed is not None:
         message=scene_for_camera(template,[placed[0,3],placed[1,3],0,0],base_settings,allow)
-        from scipy.spatial.transform import Rotation
         q=Rotation.from_matrix(placed[:3,:3]).as_quat()
         for obj in message.world.collision_objects:
             if obj.id in TRAY_IDS:

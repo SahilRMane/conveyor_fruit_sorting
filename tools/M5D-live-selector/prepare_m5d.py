@@ -105,6 +105,10 @@ def prepare(args):
                   selector=str(weights), selector_sha256=sha(weights), utility_sha256=sha(utility),
                   m5b_helper=str(helper), m5b_helper_sha256=sha(helper), model_sha256=frozen['model_sha256'],
                   poses=str(native), poses_sha256=sha(native), view_budgets=budgets, cases=cases)
+    if getattr(args, 'calibrate_poses', False):
+        from calibrate_poses import calibrate
+        from m4a_common import executable
+        calibrate(result, executable('sorting_supervisor', 'pose_bias'), out / 'pose-bias.json', sha)
     (out / 'suite.json').write_text(json.dumps(result, indent=2, allow_nan=False) + '\n')
     return out
 
@@ -124,6 +128,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     for option in ('--preflight-dir', '--m5c-dir', '--m5b-code', '--output-dir'):
         p.add_argument(option, type=lambda path: Path(path).expanduser().resolve(), required=True)
+    p.add_argument('--calibrate-poses', action='store_true', help='Compute offsets for the local preflight')
     print(prepare(p.parse_args()))
 
 

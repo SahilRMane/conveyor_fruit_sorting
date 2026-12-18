@@ -79,6 +79,13 @@ def wait_empty_graph():
         time.sleep(1.)
 
 
+def wait_settled_clock(env, stream):
+    """Match the two-terminal procedure. Never bind a tray still settling after launch."""
+    subprocess.run(['ros2', 'topic', 'echo', '/clock', 'rosgraph_msgs/msg/Clock',
+                    '--once', '--filter', 'm.clock.sec >= 2', '--no-daemon'],
+                   env=env, stdout=stream, stderr=subprocess.STDOUT, check=True, timeout=60)
+
+
 def run_case(case, preflight, destination, root_report, hashes):
     require(source_hashes(BUNDLE)==hashes,'Batch code changed during execution')
     folder=destination/f"episode-{case['index']:02d}-{case['fixture']}-{case['arrival']}"
@@ -92,6 +99,7 @@ def run_case(case, preflight, destination, root_report, hashes):
             launch=subprocess.Popen(['ros2','launch','sorting_supervisor','panda_m4d.launch.py',
                 'preflight_dir:='+str(preflight),'fixture:='+case['fixture'],'arrival:='+case['arrival'],'headless:=true'],
                 stdout=launch_log,stderr=subprocess.STDOUT,env=env,start_new_session=True)
+            wait_settled_clock(env, launch_log)
             episode=subprocess.Popen([sys.executable,str(BUNDLE/'run_m4_episode.py'),
                 '--preflight-dir',str(preflight),'--case-file',str(folder/'case.json'),'--output-dir',str(folder/'result')],
                 stdout=episode_log,stderr=subprocess.STDOUT,env=env,start_new_session=True)

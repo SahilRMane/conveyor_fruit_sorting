@@ -324,4 +324,57 @@ class CameraTransitionTests(unittest.TestCase):
         self.assertEqual(c.c['tracking_view'],'overhead')
 
 
-if __name__=='__main__':unittest.main()
+
+
+class PredictiveAdapterTests(unittest.TestCase):
+    def setUp(self):
+        c = self.c = InspectedSortController.__new__(InspectedSortController)
+        c.enabled = c.active = c.abort = c.grip_candidate = False
+        c.target_required = True
+        c.input_epoch = 7
+        c.owner = dict(owner='SERVO', busy=False, epoch=7)
+        c.input_deadline = 4_000_000_000
+        c.lease = SimpleNamespace(expires=c.input_deadline)
+        c.mc = dict(approach_allocation_s=8.)
+        c.pickup_begin_ns = 900_000_000
+        c.result = {}
+        c.phase = 'moving_pregrasp'
+        c.q = dict(panda_finger_joint1=.04, panda_finger_joint2=.04)
+        c.scene = dict(estimated_attachment=False)
+        c.belief = SimpleNamespace(header=SimpleNamespace(stamp=SimpleNamespace(sec=0, nanosec=910_000_000)))
+        c.settings = dict(maximum_linear_speed_m_s=.049, safe_x_interval_m=[.48, .75], safe_y_limit_m=.02)
+        c.configure_interception('recovery')
+
+    def command(self, now=1_000_000_000):
+        return self.c.interception_policy(now, [.55, 0., .6], [.001, 0., 0.], [.55, 0., .6],
+                                          [.001, 0., 0.], [0., 0., -.01], [0., .01, 0.])
+
+    def test_brake_resume_keeps_epoch_and_deadline(self):
+        with patch('m4d_pickup.time.monotonic_ns', side_effect=[1000, 20_001_000]):
+            self.assertEqual(self.command(), ((0.,)*3, (0.,)*3))
+            self.c.belief.header.stamp.nanosec = 990_000_000
+            self.assertEqual(self.command(1_020_000_000), ((.001, 0., -.01), [0., .01, 0.]))
+        self.assertEqual(self.c.input_epoch, 7)
+        self.assertEqual(self.c.input_deadline, 4_000_000_000)
+        self.assertEqual(self.c.result['interception']['brakes'], 1)
+
+    def test_ownership_attachment_and_grip_fail_closed(self):
+        for key, value in [('abort', True), ('input_epoch', 6), ('grip_candidate', True),
+                           ('q', {}), ('scene', dict(estimated_attachment=True))]:
+            with patch.object(self.c, key, value), self.assertRaises(RuntimeError):
+                self.command()
+
+    def test_no_recovery_during_descent(self):
+        self.c.phase = 'track'
+        self.assertEqual(self.command()[0], (.001, 0., -.01))
+        self.assertFalse(self.c.recovery.events)
+
+    def test_default_and_invalid_modes(self):
+        self.c.configure_interception('baseline')
+        self.assertIsNone(self.c.interception_policy)
+        with self.assertRaises(RuntimeError):
+            self.c.configure_interception('other')
+
+
+if __name__ == '__main__':
+    unittest.main()

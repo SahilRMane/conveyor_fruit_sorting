@@ -429,3 +429,12 @@ class InspectionExecutor(Node):
                        timeout=max(.01, end-time.monotonic()), check=False)
             break
         self.belt.publish(Float64(data=0.0))
+        if self.active_goal is not None:
+            # The command gate is in HOLD. Confirm the old action also
+            # terminated before allowing deferred evidence writes.
+            left = end-time.monotonic()
+            require(left > 0, 'No cleanup time left for action termination')
+            terminal = self.future(self.active_goal.get_result_async(), timeout=left, check=False)
+            require(terminal.status in (GoalStatus.STATUS_CANCELED, GoalStatus.STATUS_ABORTED,
+                                        GoalStatus.STATUS_SUCCEEDED), 'Inspection goal still active')
+            self.active_goal = None

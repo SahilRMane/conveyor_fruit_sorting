@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 import time
 import numpy as np
+# Load before ROS callbacks so the first estimated attachment cannot block scene updates.
+from scipy.spatial.transform import Rotation
 import yaml
 import rclpy
 from rclpy.node import Node
@@ -53,7 +55,6 @@ def scene_for_camera(template,target,settings,allow,relative=None,allow_support_
             attached.object.primitive_poses[0].position.x,attached.object.primitive_poses[0].position.y,attached.object.primitive_poses[0].position.z=map(float,local)
             # The carried tray orientation is the validated horizontal prior,
             # rotated into the measured hand frame at the grip candidate.
-            from scipy.spatial.transform import Rotation
             q=Rotation.from_matrix(relative[:3,:3]).as_quat()
             pose=attached.object.primitive_poses[0]
             pose.orientation.x,pose.orientation.y,pose.orientation.z,pose.orientation.w=map(float,q)

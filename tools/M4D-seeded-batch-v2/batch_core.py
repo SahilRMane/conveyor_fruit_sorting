@@ -98,9 +98,12 @@ def pass_sample(value, initial_z):
 
 
 def pass_runout_s(target, config):
-    lower_x=target['predicted_x_m']-config['uncertainty_sigma']*target['position_sigma_m']
+    speed = config['belt_speed_m_s']
+    require(math.isfinite(speed) and speed != 0, 'Invalid conveyor velocity')
+    direction = -1 if speed < 0 else 1
+    lower_x=direction*target['predicted_x_m']-config['uncertainty_sigma']*target['position_sigma_m']
     # Add clearance beyond the exit to the conservative camera position.
-    duration=max(0.,config['exit_x_m']+.004-lower_x)/config['belt_speed_m_s']
+    duration=max(0.,direction*config['exit_x_m']+.004-lower_x)/abs(speed)
     require(math.isfinite(duration) and duration<=350., 'PASS runout exceeds its simulation time bound')
     return duration
 
@@ -111,7 +114,7 @@ def verify_pass(history, transport, *, start_ns, decision_ns, end_ns, initial_z,
     for value in samples:
         pass_sample(value,initial_z)
     final = max(samples,key=lambda v:v['sim_time'])
-    require(final['tray_xyz'][0]>=exit_x, 'PASS tray did not cross the interception exit')
+    require(speed!=0 and speed*(final['tray_xyz'][0]-exit_x)>=0, 'PASS tray did not cross the interception exit')
     for key in ('planned_accepted','servo_input_accepted','servo_output_forwarded'):
         require(key in before_stats and after_stats.get(key)==before_stats[key], 'Arm commands continued after PASS: '+key)
     rows = [v for v in transport if start_ns+1_000_000_000<=round(v['sim_time']*1e9)<=end_ns]

@@ -9,7 +9,6 @@ install(
     mujoco
     config
     launch
-    meshes
   DESTINATION share/${PROJECT_NAME}
 )
 

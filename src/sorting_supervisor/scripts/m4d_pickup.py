@@ -15,6 +15,7 @@ from grasp_core import smooth
 from ownership_core import require, ns
 from sorting_interfaces.msg import ArmServoCommand
 from m4a_runtime import stamp
+from predictive_control import intercept, Reacquisition
 
 
 class InspectedSortController(SortController):
@@ -34,6 +35,42 @@ class InspectedSortController(SortController):
         self.c['belt_speed_m_s'] = moving_config['belt_speed_m_s']
         self.c['acceleration_sigma_m_s2'] = filter_config['acceleration_sigma_m_s2']
         self.belt_speed = 0.
+
+    recovery = None
+
+    def configure_interception(self, mode):
+        require(not self.enabled and not self.active and mode in ('baseline', 'predictive', 'recovery'),
+                'Invalid interception configuration')
+        self.measure_interception = True
+        self.control_mode = mode
+        self.recovery = Reacquisition() if mode == 'recovery' else None
+        self.interception_policy = None if mode == 'baseline' else self.predictive_twist
+
+    def predictive_twist(self, now, target, ff, hand, velocity, linear, angular):
+        require(self.owner.get('owner') == 'SERVO' and not self.owner.get('busy')
+                and self.owner.get('epoch') == self.input_epoch and not self.abort
+                and self.target_required and not self.grip_candidate, 'Invalid predictive Servo state')
+        # After settling, the inherited contact-permission handshake briefly
+        # reuses this phase with a stationary reference. Leave it unchanged.
+        if self.phase == 'moving_pregrasp' and 'moving_pregrasp' in self.result:
+            return linear, angular
+        deadline = min(self.input_deadline, self.lease.expires,
+                       self.pickup_begin_ns + round(self.mc['approach_allocation_s'] * 1e9))
+        evidence = self.result.setdefault('interception', dict(
+            mode=self.control_mode, commands=0, brakes=0,
+            recoveries=self.recovery.events if self.recovery else []))
+        if self.recovery and self.phase == 'moving_pregrasp':
+            require(not self.scene.get('estimated_attachment') and
+                    all(self.q.get(n, 0.) > .039 for n in ('panda_finger_joint1', 'panda_finger_joint2')),
+                    'Pregrasp recovery requires an empty open hand')
+            if self.recovery.brake(now, time.monotonic_ns(), ns(self.belief.header.stamp), deadline):
+                evidence['brakes'] += 1
+                return (0.,)*3, (0.,)*3
+        command = intercept(target, ff, hand, velocity, float(linear[2]),
+                            self.settings['maximum_linear_speed_m_s'], (deadline-now)/1e9,
+                            self.settings['safe_x_interval_m'], self.settings['safe_y_limit_m'])
+        evidence['commands'] += 1
+        return command, angular
 
     def enable_pickup(self, lease, empty_tare):
         require(not self.enabled and not self.active and not self.input_enabled,'Physical pickup is already active')
@@ -240,7 +277,10 @@ class InspectedSortController(SortController):
 
         def reference(now):
             state, _, _ = self.target(now)
-            blend, speed = smooth((now-begin)/1e9, duration)
+            pause = self.recovery.paused_ns if self.recovery else 0
+            if self.recovery and self.recovery.pending:
+                pause = now - self.recovery.events[0]['start_ns']
+            blend, speed = smooth((now-begin-pause)/1e9, duration)
             return [state[0], state[1], position[2]+(height-position[2])*blend], \
                    [state[2], state[3], (height-position[2])*speed], desired
 
@@ -248,7 +288,9 @@ class InspectedSortController(SortController):
             nonlocal stable
             target, _, _ = self.target()
             actual, attitude = self.hand_pose()
-            good = (self.now_ns()-begin >= round(duration*1e9)
+            pause = self.recovery.paused_ns if self.recovery else 0
+            good = (not (self.recovery and self.recovery.pending)
+                    and self.now_ns()-begin-pause >= round(duration*1e9)
                     and np.linalg.norm(actual[:2]-target[:2]) < .002
                     and abs(actual[2]-height) < .002 and angle_error(attitude, desired) < .015)
             stable = (stable if stable is not None else self.now_ns()) if good else None

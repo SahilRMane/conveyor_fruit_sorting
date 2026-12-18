@@ -95,6 +95,18 @@ class CapturePairingTests(unittest.TestCase):
         node.future = lambda response, **kwargs: response
         return node
 
+    def test_cleanup_requires_terminal_result_before_clearing_goal(self):
+        from action_msgs.msg import GoalStatus
+        node = self.stop_executor('HOLD')
+        result = S(status=GoalStatus.STATUS_EXECUTING)
+        node.active_goal = S(cancel_goal_async=lambda: None, get_result_async=lambda: result)
+        with self.assertRaisesRegex(Exception, 'still active'):
+            node.stop()
+        self.assertIsNotNone(node.active_goal)
+        result.status = GoalStatus.STATUS_CANCELED
+        node.stop()
+        self.assertIsNone(node.active_goal)
+
     def test_cleanup_keeps_existing_hold(self):
         node = self.stop_executor('HOLD')
         node.stop()

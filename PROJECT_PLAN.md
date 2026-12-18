@@ -59,3 +59,7 @@ Calendar estimates guide effort planning. They do not require implementation del
 - [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie)
 - [MoveIt Servo](https://moveit.picknik.ai/main/doc/examples/realtime_servo/realtime_servo_tutorial.html)
 - [Confidence calibration](https://proceedings.mlr.press/v70/guo17a.html)
+
+## Execution order after M5F
+
+Revalidate M5F and record Servo telemetry (M6A), verify the constrained prediction and single pre-contact recovery (M6B/C), then compare all three controllers under matched conditions (M6D). Freeze independent appearances before release testing (M7A). Archive commands, failed cases, plots and limitations for reproducibility (M7B). Track each gate in [the implementation tracker](IMPLEMENTATION_TRACKER.md). The [fruit proposal experiment](tools/fruit_recognition/README.md) runs independently of the validated color policy.

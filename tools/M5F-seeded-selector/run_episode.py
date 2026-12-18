@@ -44,6 +44,21 @@ def inspection_targets(suite, scene, arrival):
     return pose_targets(suite, scene)
 
 
+def graph_ready(observer, policy, pickup):
+    # Discovery can lag simulation startup. Presence is a prerequisite only.
+    expected = {
+        '/camera/overhead/image_raw': {'handle_localizer'},
+        '/sorting/perception/overhead/handle_observation': {'camera_motion_filter'},
+        '/sorting/m4c/targets': {'camera_grasp_scene', policy, pickup},
+    }
+    for topic, names in expected.items():
+        seen = {e.node_name for e in observer.get_subscriptions_info_by_topic(topic)
+                if e.node_namespace == '/'}
+        if not names.issubset(seen):
+            return False
+    return True
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--suite-dir',type=Path,required=True)
@@ -67,6 +82,11 @@ def main():
     if out.exists():parser.error('Use a new episode output directory')
     out.mkdir(parents=True);rclpy.init();mc=moving_config();limits=config()
     mc.update(assess_trigger_x_m=.532, entry_wait_sim_s=85.)
+    if case.get('inbound'):
+        sys.path.insert(0, str(PROJECTS / 'control_comparison'))
+        from inbound import configure, verify_inbound
+        require(case['arrival']=='late' and 'control_mode' in case, 'Unexpected inbound fixture')
+        configure(mc)
     executor=IntegratedExecutor(mc['callback_budget_s'])
     control=Inspector(folder, preflight, mc, joints)
     control.c['samples_per_pose'] = 1
@@ -84,12 +104,16 @@ def main():
         scenario_selection_seed=case['scenario_selection_seed'],case_index=case['index'],camera_only=True,physical_grasp='NOT_RUN',
         placement_status='NOT_RUN',final_reset_status='NOT_RUN',final_hold_status='NOT_RUN',
         installed_manifest=read(Path(suite['preflight']) / 'preflight.json')['installed_manifest'])
+    if 'control_mode' in case:
+        report.update(checkpoint='matched-episode', control_mode=case['control_mode'],
+                      condition_id=case['condition_id'])
     try:
         control.startup();begin_sim=control.now()
         node=Node('m4d_sort_controller',parameter_overrides=[Parameter('use_sim_time',value=True)],
             cli_args=['--ros-args','-r','/sorting/targets:=/sorting/m4c/targets'])
         controller=InspectedSortController(node,executor,control,None,mc,control.filter_config,limits,
             started+limits['maximum_episode_wall_s'],None)
+        controller.configure_interception(case.get('control_mode', 'baseline'))
         executor.add_node(node);executor.physical=controller
         controller.until(lambda:controller.epoch is not None and controller.belief is not None and len(controller.q)>=9
             and controller.owner.get('owner')=='HOLD' and controller.scene.get('valid')
@@ -98,6 +122,8 @@ def main():
         evaluator.plan['initial_state']=deepcopy(evaluator.contact)
         report['runtime_configuration']=runtime_configuration(evaluator)
         report['planning_configuration']=planning_configuration(evaluator)
+        control.until(lambda: graph_ready(evaluator_node, control.get_name(), node.get_name()),
+                      timeout=5., sim_timeout=5.)
         report['inspection_isolation']=evaluator.isolation(control.get_name())
         report['pickup_isolation']=evaluator.isolation(node.get_name())
         require(control.running_scene_path == str(scene) and control.model.sha == suite['model_sha256'],
@@ -132,6 +158,9 @@ def main():
                 next(e['time_ns'] for e in events if e['phase']=='hold'),mc['belt_speed_m_s'],
                 next(e['time_ns'] for e in events if e['phase']=='close'))
             require(control.pickup_timing is not None and control.pickup_timing.report()['status']=='PASS','Wrist timing failed')
+            if case.get('inbound'):
+                report['inbound'] = verify_inbound(evaluator.transport, inspection['transport_start_ns'],
+                    next(e['time_ns'] for e in events if e['phase']=='close'))
             report.update(physical_grasp='PASS',placement_status='PASS')
         else:
             require(decision['action']=='PASS','Unknown policy action')
@@ -185,7 +214,8 @@ def main():
         if controller is not None:controller.input_enabled=False;controller.belt_speed=0.;controller.send_belt()
         try:report['image_evidence']=control.flush_capture_images()
         except Exception as error:
-            report.update(status='FAIL', acceptance_passed=False, error=str(error))
+            report.update(status='FAIL', acceptance_passed=False)
+            report.setdefault('error', str(error))
             report['image_evidence'] = dict(status='FAIL', error=str(error))
         gc_window.restore('episode_finished')
         report.update(final_owner=evaluator.owner.get('owner'),overlap_violations=evaluator.owner.get('stats',{}).get('overlap_violations'),

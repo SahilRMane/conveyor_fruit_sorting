@@ -95,6 +95,18 @@ class M4CCoreTests(unittest.TestCase):
         self.b['covariance'][0]=-1.
         with self.assertRaisesRegex(ValueError,'covariance'):remaining(self.b,1_020_000_000,self.c,self.fc)
 
+    def test_inbound_time_uses_lower_boundary_and_signed_velocity(self):
+        self.c.update(belt_speed_m_s=-.002, exit_x_m=.48)
+        self.b['state'][2] = -.002
+        first = remaining(self.b, 1_020_000_000, self.c, self.fc)
+        self.assertLess(first['predicted_x_m'], .54)
+        self.assertGreater(first['remaining_s'], 11.3)
+        self.b['state'][0] = .48
+        self.assertEqual(remaining(self.b, 1_020_000_000, self.c, self.fc)['remaining_s'], 0.)
+        self.b['state'][2] = .02
+        with self.assertRaisesRegex(ValueError, 'Reverse'):
+            remaining(self.b, 1_020_000_000, self.c, self.fc)
+
     def test_reverse_transport_is_rejected(self):
         self.b['state'][2]=-.02
         with self.assertRaisesRegex(ValueError,'Reverse'):remaining(self.b,1_020_000_000,self.c,self.fc)

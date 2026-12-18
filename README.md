@@ -56,6 +56,7 @@ See [Status](STATUS.md) for the offline and live evaluation scope.
 1. Follow [Setup](docs/SETUP.md) to install dependencies and build the workspace.
 2. Follow [Running](docs/RUNNING.md) to launch the viewer and run the supported workflows.
 3. Read [Validation](docs/VALIDATION.md) for test commands and evaluation scope.
+4. Follow [Control comparison](docs/CONTROL_COMPARISON.md) for the node-free demo, fresh M5F regression and matched predictive, recovery and held-out runs.
 
 ## Code map
 
@@ -82,3 +83,15 @@ Maintainer [SahilRMane](https://github.com/SahilRMane).
 The `tools/` directory contains the seeded runner, calibration and view-selector code.
 Each tool accepts explicit input and output paths. Run a tool with `--help` to list its inputs.
 Use [Active inspection](docs/ACTIVE_INSPECTION.md) for the live validation sequence.
+
+See the [current validation tracker](IMPLEMENTATION_TRACKER.md), [control experiments and architecture](docs/CONTROL_COMPARISON.md), [RoboStack build](scripts/jazzy/README.md) and [offline fruit experiment](tools/fruit_recognition/README.md). The experimental controllers and fruit proposals have no hardware validation.
+
+## Realistic fruit and inbound demonstration
+
+[Scanned fruit, data sources and recognition results](tools/produce/README.md) include raw, ripe and rotten photo labels. The three previews are actual MuJoCo renders. The visual experiment is separate from the [inbound camera-controlled sort](docs/CONTROL_COMPARISON.md#inbound-moving-belt-demonstration), which uses the original color cues.
+
+| Apple | Banana | Orange |
+|---|---|---|
+| ![Apple](docs/produce/apple.png) | ![Banana](docs/produce/banana.png) | ![Orange](docs/produce/orange.png) |
+
+Apple and banana scans by Poly Haven. Orange adapted from the YCB Object and Model Set via AI Habitat under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

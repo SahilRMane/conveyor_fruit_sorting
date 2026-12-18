@@ -132,7 +132,11 @@ class Controller:
         age=(decision-ns(self.belief.header.stamp))/1e9
         if age>=self.c["maximum_capture_age_s"]:
             raise CameraCaptureWait(f"Camera capture age {age:.3f} s exceeds {self.c['maximum_capture_age_s']:.3f} s")
-        return predict_belief(self.belief,decision,self.fc)
+        prediction = predict_belief(self.belief,decision,self.fc)
+        if getattr(self, 'measure_interception', False):
+            self.prediction_at = decision
+            self.prediction_covariance = prediction[1]
+        return prediction
     def ensure_oracle_current(self):
         # Adapter name required by the unchanged M2 planning helper. Only
         # camera beliefs are checked here; no oracle object or topic exists.
@@ -269,8 +273,15 @@ class Controller:
             self.camera_wait=None;self.velocity_window=VelocityWindow()
         decision_ns=self.now_ns();p,q,stamp,age,velocity=self.sample_hand(decision_ns)
         corrected=p+velocity*max(age,0) if velocity is not None else p
+        measuring = getattr(self, 'measure_interception', False) and (
+            self.phase == 'track' or (self.phase == 'moving_pregrasp' and 'moving_pregrasp' not in self.result))
+        if measuring:
+            started_ns = time.perf_counter_ns()
         target,ff,orientation=self.command_function(decision_ns)
         linear,angular=tracking_twist(target,ff,orientation,corrected,q,self.settings)
+        if getattr(self, 'interception_policy', None) and self.phase in ('moving_pregrasp', 'track'):
+            linear, angular = self.interception_policy(
+                decision_ns, target, ff, corrected, velocity, linear, angular)
         message=ArmServoCommand(epoch=int(self.input_epoch),deadline=timestamp(self.input_deadline),command_type=ArmServoCommand.TWIST)
         message.twist.header.frame_id="world";message.twist.header.stamp=self.node.get_clock().now().to_msg()
         message.twist.twist.linear.x,message.twist.twist.linear.y,message.twist.twist.linear.z=map(float,linear)
@@ -282,13 +293,24 @@ class Controller:
             scene_model_capture_age_s=(decision_ns-self.scene['model_capture_ns'])/1e9 if self.scene.get('model_capture_ns') else None,
             position_error_m=(np.asarray(target)-corrected).tolist(),orientation_error_rad=angle_error(orientation,q),
             hand_velocity_m_s=velocity.tolist() if velocity is not None else None,target_velocity_m_s=list(map(float,ff)),phase=self.phase)
+        if measuring:
+            require(self.prediction_at == decision_ns, "No synchronized interception prediction")
+            cov = self.prediction_covariance
+            self.last_tracking.update(
+                command_compute_us=(time.perf_counter_ns()-started_ns)/1000.,
+                linear_m_s=list(map(float, linear)), angular_rad_s=list(map(float, angular)),
+                saturated=bool(math.hypot(*linear) >= self.settings['maximum_linear_speed_m_s']-1e-9),
+                sigma_xy_m=math.sqrt(max(0., float(np.linalg.eigvalsh(cov[:2,:2])[-1]))),
+                sigma_velocity_m_s=math.sqrt(max(0., float(np.linalg.eigvalsh(cov[2:,2:])[-1]))))
         self.trace.append(copy.deepcopy(self.last_tracking))
         if self.phase=="track" and self.closure_proof is not None and velocity is not None:
             # The hand error, target velocity and covariance use this same time.
             x,cov,capture=predict_belief(self.belief,decision_ns,self.fc)
             sigma=float(np.sqrt(max(np.linalg.eigvalsh(cov[:2,:2]))))
-            upper_speed=max(.001,x[2]+2*np.sqrt(cov[2,2]))
-            remaining=(self.settings["safe_x_interval_m"][1]-x[0]-2*sigma)/upper_speed
+            direction = -1 if self.c['belt_speed_m_s'] < 0 else 1
+            boundary = self.settings['safe_x_interval_m'][int(direction > 0)]
+            upper_speed=max(.001,direction*x[2]+2*np.sqrt(cov[2,2]))
+            remaining=(direction*(boundary-x[0])-2*sigma)/upper_speed
             self.input_deadline=min(self.motion_lease,decision_ns+round(remaining*1e9))
             sample=dict(self.last_tracking,relative_velocity_m_s=(velocity-[x[2],x[3],0.]).tolist(),
                 predicted_covariance=cov.reshape(-1).tolist(),capture_ns=capture,capture_age_s=(decision_ns-capture)/1e9,

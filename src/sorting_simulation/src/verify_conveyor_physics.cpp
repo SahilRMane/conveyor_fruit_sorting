@@ -11,6 +11,23 @@ int main(int argc,char** argv) {
   if(!m) {std::cerr<<error<<'\n';return 1;}
   try {
     StaticMotion robot(m);ConveyorTransport belt(m);
+    // Use independent dynamics data so the original grip trial is unchanged.
+    StaticMotion reverse(m);
+    ConveyorParameters inbound;
+    inbound.inbound=true;
+    ConveyorTransport feed(m,inbound);
+    check(!belt.accepts(-.002) && !feed.accepts(.002) && !feed.accepts(-.101),
+          "Wrong-direction or excessive velocity accepted");
+    double begin_x=reverse.state().tray[0];
+    while(reverse.data->time<5.) {
+      auto state=feed.apply(reverse.data,-.002,true);
+      check(std::abs(state.force)<=8.000001,"Inbound traction exceeded limit");
+      mj_step(m,reverse.data);
+    }
+    const double inbound_dx=reverse.state().tray[0]-begin_x;
+    check(inbound_dx<-.009 && inbound_dx>-.011,"Inbound travel did not approach the Panda");
+    check(feed.apply(reverse.data,-.002,false).force==0,"Stale inbound command applied traction");
+    std::cout<<"Inbound displacement (m): "<<inbound_dx<<'\n';
     double requested=0;bool fresh=true;
     double peak=0,min_v=1e9,max_v=-1e9;
     auto step=[&](double seconds,bool measure=false) {

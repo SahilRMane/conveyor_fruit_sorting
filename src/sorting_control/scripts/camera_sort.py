@@ -109,8 +109,11 @@ class SortController(Controller):
         self.until(ready,self.s['class_wait_wall_s']);return decision
     def publish_decision(self,route):
         msg=Decision();msg.header.frame_id='world';msg.header.stamp=self.node.get_clock().now().to_msg();msg.episode_id=route['episode_id'];msg.track_id=route['track_id'];msg.action=route['action'];msg.selected_view='wrist';msg.class_id=route['class_id'];msg.proposed_bin=route['bin_id'];msg.confidence=route['confidence'];msg.class_probabilities=route['probabilities'];msg.evidence_capture_time=timestamp(route['capture_ns']);msg.model_sha256=self.model_sha;msg.reason=route['reason'];msg.estimated_service_time_s=self.s['estimated_full_service_s']
-        x,cov,_=self.target();speed=max(self.c['belt_speed_m_s'],float(x[2]+2*np.sqrt(cov[2,2])),.001)
-        remaining=min(self.s['maximum_exit_estimate_s'],max(0.,(self.settings['safe_x_interval_m'][1]-x[0]-2*np.sqrt(cov[0,0]))/speed))
+        x,cov,_=self.target()
+        direction = -1 if self.c['belt_speed_m_s'] < 0 else 1
+        boundary = self.settings['safe_x_interval_m'][int(direction > 0)]
+        speed=max(abs(self.c['belt_speed_m_s']),float(direction*x[2]+2*np.sqrt(cov[2,2])),.001)
+        remaining=min(self.s['maximum_exit_estimate_s'],max(0.,(direction*(boundary-x[0])-2*np.sqrt(cov[0,0]))/speed))
         msg.remaining_time_s=float(remaining);msg.deadline=timestamp(self.now_ns()+round(remaining*1e9))
         if route['action']=='PICK_PLACE':require(remaining>self.c['descend_duration_s']+self.settings['gripper_closure_estimate_s']+self.c['deadline_reserve_s'],'Insufficient camera-estimated interception time')
         self.decision.publish(msg)

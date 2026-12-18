@@ -12,16 +12,22 @@ import sys
 import time
 import uuid
 
-from run_episode import PROJECTS, load_case, inspection_targets, model_for, read, require, sha, write_json
-from run_m5e import check_proposals
-from batch_core import assess_episode, schedule
-from run_seeded_m4 import cleanup, wait_empty_graph
+PROJECTS = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECTS / 'M4D-seeded-batch-v2'))
+sys.path.insert(0, str(PROJECTS / 'control_comparison'))
+from batch_core import assess_episode, schedule, digest as sha, write_json, require
+from run_seeded_m4 import cleanup, wait_empty_graph, wait_settled_clock
 
 HERE = Path(__file__).resolve().parent
 VISIBLE = PROJECTS / 'M5D-live-selector/m5d.launch.py'
 
 
+def read(path):
+    return json.loads(Path(path).read_text())
+
+
 def check_pilot(path, side, suite_dir, suite):
+    from run_m5e import bias_path
     report = read(path)
     case = suite['cases'][side]
     physical = report['physical']
@@ -29,7 +35,7 @@ def check_pilot(path, side, suite_dir, suite):
             and report['suite_sha256'] == sha(suite_dir / 'suite.json')
             and report['selector_sha256'] == suite['selector_sha256']
             and report['source_sha256'] == sha(PROJECTS / 'M5E-learned-sorting/run_m5e.py')
-            and report['pose_bias_sha256'] == sha(PROJECTS / 'M5E-learned-sorting/pose-bias.json')
+            and report['pose_bias_sha256'] == sha(bias_path(suite))
             and all(report[k] == 'PASS' for k in ('status', 'physical_grasp', 'placement_status', 'final_reset_status'))
             and report['selection']['view'] == case['expected_view']
             and physical['status'] == 'PASS' and physical['true_class'] == case['expected_class']
@@ -40,6 +46,8 @@ def check_pilot(path, side, suite_dir, suite):
 
 
 def manifest(args):
+    from run_episode import load_case, inspection_targets, model_for
+    from run_m5e import check_proposals, bias_path
     suite, right = load_case(args.suite_dir, 'right')
     load_case(args.suite_dir, 'left')
     check_proposals(args.suite_dir, suite)
@@ -89,8 +97,8 @@ def manifest(args):
         case['index'] = index
         inspection_targets(suite, Path(case['scene']), case['arrival'])
     evidence = [args.suite_dir / 'suite.json', baseline_file, summary_file, args.left_report, args.right_report]
-    sources = [*sorted(HERE.glob('*.py')), VISIBLE,
-               PROJECTS / 'M5E-learned-sorting/run_m5e.py', PROJECTS / 'M5E-learned-sorting/pose-bias.json',
+    sources = [*sorted((PROJECTS / 'M5D-live-selector').glob('*.py')), PROJECTS / 'control_comparison/conditions.py', *sorted(HERE.glob('*.py')), VISIBLE,
+               PROJECTS / 'M5E-learned-sorting/run_m5e.py', bias_path(suite),
                PROJECTS / 'M4D-seeded-batch-v2/batch_core.py', PROJECTS / 'M4D-seeded-batch-v2/run_seeded_m4.py']
     return dict(checkpoint='M5F-seeded-selector', base_seed=seed, cases=cases, headless=False,
                 preflight_directory=str(preflight), selector_sha256=suite['selector_sha256'],
@@ -99,8 +107,8 @@ def manifest(args):
                 seed_scope='Pinned scene order and right-reveal insertion')
 
 
-def check_episode(report, case, frozen):
-    require(report['checkpoint'] == 'M5F-seeded-episode'
+def check_episode(report, case, frozen, *, checkpoint='M5F-seeded-episode'):
+    require(report['checkpoint'] == checkpoint
             and report['selector_sha256'] == frozen['selector_sha256']
             and report['suite_sha256'] == frozen['suite_sha256']
             and report['scene'] == case['scene'] and report['scene_sha256'] == case['scene_sha256'],
@@ -115,7 +123,7 @@ def check_episode(report, case, frozen):
     return missed
 
 
-def run_case(args, case, destination, frozen):
+def run_case(args, case, destination, frozen, *, launch_for=None, evaluate=check_episode):
     folder = destination / f"episode-{case['index']:02d}-{case['fixture']}-{case['arrival']}"
     folder.mkdir()
     write_json(folder / 'case.json', case)
@@ -125,7 +133,9 @@ def run_case(args, case, destination, frozen):
     row = dict(case, status='FAIL')
     try:
         wait_empty_graph()
-        if case['fixture'] == 'green_right_reveal':
+        if launch_for:
+            launch_args = launch_for(folder / 'case.json')
+        elif case['fixture'] == 'green_right_reveal':
             launch_args = [str(VISIBLE), f'suite_dir:={args.suite_dir}', 'case:=right']
         else:
             launch_args = ['sorting_supervisor', 'panda_m4d.launch.py',
@@ -134,6 +144,7 @@ def run_case(args, case, destination, frozen):
         with (folder / 'launch.log').open('w') as log, (folder / 'episode.log').open('w') as trace:
             launch = subprocess.Popen(['ros2', 'launch', *launch_args], stdout=log, stderr=subprocess.STDOUT,
                                       env=env, start_new_session=True)
+            wait_settled_clock(env, log)
             episode = subprocess.Popen([sys.executable, str(HERE / 'run_episode.py'),
                 '--suite-dir', str(args.suite_dir), '--case-file', str(folder / 'case.json'),
                 '--output-dir', str(folder / 'result')], stdout=trace, stderr=subprocess.STDOUT,
@@ -147,8 +158,23 @@ def run_case(args, case, destination, frozen):
         require(path.is_file(), 'Episode produced no summary. Read episode.log.')
         report = read(path)
         row.update(report_path=str(path), report_sha256=sha(path))
+        if launch_for or 'control_mode' in case:
+            proof = (report.get('controller') or {}).get('interception') or {}
+            row.update(physical_grasp=report.get('physical_grasp'),
+                       placement_status=report.get('placement_status'),
+                       selected_bin=(report.get('physical') or {}).get('selected_bin'),
+                       recovery_attempts=len(proof.get('recoveries', [])),
+                       observed_action=report.get('action'), final_owner=report.get('final_owner'),
+                       overlap_violations=report.get('overlap_violations'),
+                       final_reset_status=report.get('final_reset_status'),
+                       final_hold_status=report.get('final_hold_status'),
+                       elapsed_sim_s=report.get('elapsed_sim_s'),
+                       elapsed_wall_s=report.get('elapsed_wall_s'))
         require(episode.returncode == 0, report.get('error', 'Episode failed'))
-        missed = check_episode(report, case, frozen)
+        missed = evaluate(report, case, frozen)
+        if 'control_mode' in case or frozen.get('checkpoint') == 'M5F-seeded-selector':
+            from conditions import metrics
+            row.update(metrics(report, case.get('control_mode', 'baseline')))
         row.update(status='FAIL' if missed else 'PASS', action=report['action'], policy_path=report['policy_path'],
                    selected_view=report['selected_view'], selected_bin=(report.get('physical') or {}).get('selected_bin'),
                    final_reset_status=report['final_reset_status'], final_hold_status=report['final_hold_status'],
@@ -172,7 +198,7 @@ def run_case(args, case, destination, frozen):
     return row
 
 
-def run(args, frozen, out):
+def run(args, frozen, out, *, execute=run_case, summarize=None):
     out.mkdir(parents=True, exist_ok=False)
     write_json(out / 'manifest.json', frozen)
     manifest_hash = sha(out / 'manifest.json')
@@ -187,7 +213,7 @@ def run(args, frozen, out):
             rows[i]['status'] = 'RUNNING'
             write_json(out / 'progress.json', dict(status='RUNNING', cases=rows))
             print(f"Run {i + 1}/{len(rows)}, case {case['index']}: {case['fixture']} {case['arrival']}", flush=True)
-            rows[i] = run_case(args, case, out, frozen)
+            rows[i] = execute(args, case, out, frozen)
             print(f"Episode {case['index']}: {rows[i]['status']}", flush=True)
             if rows[i]['status'] != 'PASS' and not rows[i].get('safe_policy_miss'):
                 break
@@ -211,6 +237,9 @@ def run(args, frozen, out):
     result['safe_policy_misses'] = sum(row.get('safe_policy_miss', False) for row in rows)
     if error is not None:
         result['error'] = error
+    if summarize:
+        result.pop('learned_seeded_batch_passed')
+        result.update(summarize(rows))
     write_json(out / 'summary.json', result)
     write_json(out / 'progress.json', result)
     print(json.dumps({k: v for k, v in result.items() if k != 'cases'}, indent=2))
