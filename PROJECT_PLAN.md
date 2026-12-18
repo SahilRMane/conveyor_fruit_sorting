@@ -63,3 +63,5 @@ Calendar estimates guide effort planning. They do not require implementation del
 ## Execution order after M5F
 
 Revalidate M5F and record Servo telemetry (M6A), verify the constrained prediction and single pre-contact recovery (M6B/C), then compare all three controllers under matched conditions (M6D). Freeze independent appearances before release testing (M7A). Archive commands, failed cases, plots and limitations for reproducibility (M7B). Track each gate in [the implementation tracker](IMPLEMENTATION_TRACKER.md). The [fruit proposal experiment](tools/fruit_recognition/README.md) runs independently of the validated color policy.
+
+The separate [three-bin simulation](tools/live_produce/README.md) evaluates single-tray inbound pickup and sorting by simulated condition. Keep this evaluation separate from the matched ROS controllers. Broader condition validation requires independent scan identities.

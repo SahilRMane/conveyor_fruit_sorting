@@ -5,6 +5,8 @@ The system combines camera tracking, confidence-based inspection, predictive int
 
 **Stack** C++ · Python · ROS 2 Jazzy · MuJoCo · MoveIt 2 · ros2_control
 
+[Watch the three-bin demo](docs/produce/inbound.mp4) · [Run the interactive conveyor](tools/live_produce/README.md)
+
 ## Capabilities
 
 - Track the tray handle from overhead and wrist RGB images using capture-time transforms.
@@ -88,7 +90,7 @@ See the [current validation tracker](IMPLEMENTATION_TRACKER.md), [control experi
 
 ## Realistic fruit and inbound demonstration
 
-[Scanned fruit, data sources and recognition results](tools/produce/README.md) include raw, ripe and rotten photo labels. The three previews are actual MuJoCo renders. The visual experiment is separate from the [inbound camera-controlled sort](docs/CONTROL_COMPARISON.md#inbound-moving-belt-demonstration), which uses the original color cues.
+[Scanned fruit, data sources and recognition results](tools/produce/README.md) include raw, ripe and rotten photo labels. The three previews are actual MuJoCo renders. The [three-bin MuJoCo demo](tools/live_produce/README.md) uses RGB templates of scanned fruit with synthetic peel conditions. The [ROS inbound comparison](docs/CONTROL_COMPARISON.md#inbound-moving-belt-demonstration) uses the original color cues.
 
 | Apple | Banana | Orange |
 |---|---|---|

@@ -43,3 +43,7 @@ The [tracker](IMPLEMENTATION_TRACKER.md) separates current runs from historical 
 ![Per-sort tracking and closure error](docs/comparison.png)
 
 In development, predictive control reduced mean per-sort tracking RMS from 0.330 to 0.312 mm while closure error increased from 0.040 to 0.077 mm. Only five matched sorts per mode were available. Recovery did not activate during the successful batches. [Measured summaries](docs/measured-results.json) retain the failed attempts. The separate [realistic fruit scenes and photo results](tools/produce/README.md) are offline experiments. The robot still sorts using simulated color cues.
+
+## Live three-bin demonstration
+
+[Run the viewer](tools/live_produce/README.md) or [watch a physical tray sort](docs/produce/inbound.mp4). All [nine simulated combinations](docs/produce/live-results.json) passed, including bilateral pickup and settled placement. The desktop viewer also placed a rotten banana tray in C. The belt drives toward the arm at 15 mm/s. The scanner uses overhead RGB templates of synthetic conditions on three real meshes. This separate MuJoCo experiment leaves the two-bin ROS comparison unchanged.
