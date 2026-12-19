@@ -1,5 +1,15 @@
 # Project status
 
+**Held-out comparison passed on 19 December 2026.** [Run 14](docs/held-out-14.json) completed all 33 planned episodes in 105 minutes. Each controller made five correct physical placements and six verified exits. All episodes reset and ended in HOLD with zero command overlaps. The largest measured overhead delivery age was 32 ms against a 50 ms budget.
+
+| Controller | Passed | Mean tracking RMS (mm) | Mean horizontal closure error (mm) | Mean interception (s) |
+|---|---:|---:|---:|---:|
+| Baseline | 11/11 | 0.310 | 0.083 | 7.160 |
+| Predictive | 11/11 | 0.297 | 0.088 | 7.136 |
+| Recovery enabled | 11/11 | 0.306 | 0.067 | 7.160 |
+
+Means cover the five matched sorts per mode. Recovery never activated. The test varies simulated color cues in the two-bin ROS task. It does not evaluate the three-bin produce demo or establish real-world performance.
+
 The simulated Panda tracks moving trays, inspects fruit cues and sorts trays into two bins.
 The pipeline uses capture-time RGB images, MoveIt 2, Cartesian Servo and physical finger contact.
 The supervisor keeps arm command ownership exclusive.
@@ -38,7 +48,7 @@ The [tracker](IMPLEMENTATION_TRACKER.md) separates current runs from historical 
 | Held-out 04 | 4 | 1 | 28 | Camera delivery over budget |
 | Held-out 01 with supplements | 9 | 4 | 20 | Retains the first seven results. Stopped on lost Servo input in case 13 |
 
-**Release gate failed.** The last row includes the first held-out attempt. Never add them together. Supplements only ran previously unexecuted cases. The final stop occurred during transfer. HOLD and pause were verified, with zero overlaps. Neither placement nor reset was verified. The runner permits continuation after narrowly defined pre-grasp timing failures only. Investigate host responsiveness before a fresh replication. Keep the original conditions frozen.
+**Historical failures before run 14.** The last row includes the first held-out attempt. Never add them together. Supplements only ran previously unexecuted cases. The final stop occurred during transfer. HOLD and pause were verified, with zero overlaps. Neither placement nor reset was verified. The runner permits continuation after narrowly defined pre-grasp timing failures only. The later full replication retained the original conditions.
 
 ![Per-sort tracking and closure error](docs/comparison.png)
 
@@ -51,3 +61,5 @@ In development, predictive control reduced mean per-sort tracking RMS from 0.330
 ## Held-out timing follow-up
 
 Attempt 05 was interrupted without a batch summary. Attempts 06, 07 and 08 stopped on the finger-open guard or camera timing. With the viewer disabled and a quiet host, attempt 09 passed 15 episodes before the system suspended. On wake the arm gate faulted on stale feedback. The final 17 episodes were unexecuted. This run failed. See the [headless replication procedure](docs/CONTROL_COMPARISON.md#headless-timing-replication).
+
+Attempt 10 never started on battery. Runs 11, 12 and 13 stopped on collision scene discovery, Servo publisher discovery and a startup timeout respectively. Run 14 used staggered startup, Cyclone DDS, NVIDIA EGL, separate CPU sets and temporary idle inhibition. The complete comparison used one fresh plan with unchanged controller limits. See [verified episode records](docs/held-out-14.json) and [all summarized attempts](docs/measured-results.json).

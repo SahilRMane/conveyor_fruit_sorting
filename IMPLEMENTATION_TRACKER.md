@@ -71,3 +71,12 @@ Implemented and simulation validated for a single physical tray per session. Add
 * 09 used a 60-second low-load window, CPU affinity, temporary performance profile and headless simulation. Fifteen consecutive passes with six correct physical sorts and nine exits. Episode 16 encountered a system suspend at 01:54:15 and stale feedback on resume at 11:11:30. Gate FAULT, no certified HOLD, placement or reset. No continuation of that run. Audited completed reports via tools/release/report.py. See docs/measured-results.json.
 * Added the GNOME power wrapper for a fresh replication. Three new scheduling tests pass. See docs/CONTROL_COMPARISON.md for commands. Release requires 33/33 under a single frozen plan.
 * The next replication waited ten minutes for mains and timed out before creating a plan. The laptop was discharging with insufficient energy for a full run. GNOME accepted and released the idle inhibitor in a standalone smoke test. A full powered run remains pending.
+
+## M7A · Full held-out comparison passed
+
+Run 14 on 19 December 2026 completed 33/33 episodes in 6,320.6 seconds on one frozen plan. Each mode sorted five trays and verified six exits. No misses, forced teardown, incorrect bins or command overlaps. Every trial ended in HOLD and reset. The maximum overhead delivery age was 32 ms. No recovery was triggered. See STATUS.md for mean tracking and closure errors.
+
+* Attempt 11 stopped after four passes when Servo lacked collision fixtures. Attempt 12 passed fifteen before the gate detected a missing Servo publisher and paused startup. Attempt 13 passed ten before a startup wall timeout. None were pooled with run 14.
+* tools/control_comparison/held_out.launch.py staggers the command gate, localizer and filter by 2.5 seconds. The launch argument is a nonempty string for either viewer setting, so both modes receive this discovery window. Only headless mode was benchmarked in run 14. The service used Cyclone DDS, AC power and a quiet host. The acceptance rules were unchanged.
+* M7B evidence archived in docs/held-out-14.json, docs/measured-results.json and docs/comparison.png. tools/release/verify_held_out.py verified 75 inputs and 33 reports. Repeated export matched byte for byte. The regression log results/audit/held-out-14-tests.log covers 777 repository tests and 17 tool tests. Local raw files remain in results/selector-02/held-out-14. See docs/CONTROL_COMPARISON.md for commands.
+* Outstanding independent work includes clean-machine replication, live recovery activation and generalization to distinct fruit specimens.

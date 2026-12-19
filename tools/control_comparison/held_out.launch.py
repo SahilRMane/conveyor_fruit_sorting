@@ -3,7 +3,7 @@ import importlib.util
 from pathlib import Path
 import sys
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.actions import DeclareLaunchArgument, OpaqueFunction, TimerAction
 from launch.substitutions import LaunchConfiguration
 
 HERE = Path(__file__).resolve().parent
@@ -40,6 +40,18 @@ def setup(context):
     for index in (0, 3, 4):
         require(nodes[index].node_executable == replacements[index].node_executable, 'Launch order differs')
         nodes[index] = replacements[index]
+    if headless:
+        # The first valid target publishes the complete collision scene. Later
+        # updates only move existing objects. Give the planning-scene endpoints
+        # a discovery window before allowing that first target. The command
+        # gate still verifies the actual objects before authorizing motion.
+        # Start the gate after Servo has had time to advertise its single
+        # output publisher. Its controller and ownership checks stay mandatory.
+        delayed = [node for node in nodes if node.node_executable in
+                    ('arm_command_gate.py', 'handle_localizer.py', 'm4d_filter.py')]
+        require(len(delayed) == 3, 'Expected gate and both tracking nodes')
+        nodes = [node for node in nodes if node not in delayed]
+        nodes.append(TimerAction(period=2.5, actions=delayed))
     return nodes
 
 

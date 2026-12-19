@@ -7,6 +7,8 @@ The system combines camera tracking, confidence-based inspection, predictive int
 
 [Watch the three-bin demo](docs/produce/inbound.mp4) · [Run the interactive conveyor](tools/live_produce/README.md)
 
+**Held-out ROS comparison** · [33/33 episodes passed](docs/held-out-14.json) across three controllers, with 15 correct placements and 18 expected exits. [Results and limitations](STATUS.md) · [Reproduction steps](docs/CONTROL_COMPARISON.md#headless-timing-replication)
+
 ## Capabilities
 
 - Track the tray handle from overhead and wrist RGB images using capture-time transforms.

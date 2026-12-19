@@ -224,12 +224,20 @@ The optional `--headless` flag on prepare and run suppresses the desktop viewer 
 
 ```bash
 source results/audit/run-env.sh
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 R="$PWD/results/selector-02"
 D="$R/held-out-$(date +%Y%m%d-%H%M%S)"
 lscpu -e
 python -m unittest discover -s tools/release
 bash tools/release/powered.sh "$R" "$PWD/results/validation-04/m4" "$R/m5f-04" "$D"
+python tools/release/verify_held_out.py "$D" "$D/verified.json"
 python tools/release/report.py "$D/report" "$D/runs"
 ```
 
 The local environment file is generated host state. For a fresh build use the [Jazzy setup](../scripts/jazzy/README.md) and substitute the corresponding paths from the earlier validation steps. On GNOME the wrapper checks AC power, requests performance mode and inhibits desktop idling for the job only. Keep the lid open. Explicit suspend can still interrupt the run. The inner script `replicate.sh` can run directly on a dedicated Linux workstation with NVIDIA tools and taskset. It checks system CPU and GPU load every three seconds and requires a minute with CPU at most 15% and GPU at most 20%. It times out after 30 minutes. This startup check cannot exclude later contention. No timing threshold, planner or controller is changed. Each attempt starts at the first episode and uses a new directory.
+
+### Verified run 14
+
+The passing run used the above Cyclone DDS setting and the powered wrapper inside a transient user service with CPUWeight 600. A 2.5 s launch delay allowed scene and Servo endpoints to appear before starting the gate, localizer and filter. The command gate independently verified publisher ownership and collision fixtures. Timing, controller and acceptance limits stayed fixed. Neither middleware nor the delay alone was isolated as the cause of the improvement.
+
+The [portable record](held-out-14.json) includes plan, manifest, summary and per-episode hashes. The verifier reads the original local evidence, checks all 75 frozen inputs, verifies the 11 matched triplets and checks the physical outcomes, timing and isolation reports. Raw traces and absolute host paths remain under results/selector-02/held-out-14. The exported JSON alone cannot reconstruct those files. The [comparison plot](comparison.png) uses means over verified sorts. The recovery-enabled mode did not brake or resume in these nominal trials.
