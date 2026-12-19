@@ -63,3 +63,7 @@ In development, predictive control reduced mean per-sort tracking RMS from 0.330
 Attempt 05 was interrupted without a batch summary. Attempts 06, 07 and 08 stopped on the finger-open guard or camera timing. With the viewer disabled and a quiet host, attempt 09 passed 15 episodes before the system suspended. On wake the arm gate faulted on stale feedback. The final 17 episodes were unexecuted. This run failed. See the [headless replication procedure](docs/CONTROL_COMPARISON.md#headless-timing-replication).
 
 Attempt 10 never started on battery. Runs 11, 12 and 13 stopped on collision scene discovery, Servo publisher discovery and a startup timeout respectively. Run 14 used staggered startup, Cyclone DDS, NVIDIA EGL, separate CPU sets and temporary idle inhibition. The complete comparison used one fresh plan with unchanged controller limits. See [verified episode records](docs/held-out-14.json) and [all summarized attempts](docs/measured-results.json).
+
+## Live bounded recovery
+
+[Two dedicated ROS trials](docs/recovery/README.md) verified successful resumption after a 20 ms brake and a precontact stop when the interruption persisted. Both retained exclusive arm ownership. The original held-out study used nominal camera delivery.

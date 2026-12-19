@@ -1,0 +1,25 @@
+{
+  "negative_test": "PASS",
+  "episode_status": "FAIL",
+  "error": "Class route has stale or future target feedback",
+  "interruption": {
+    "epoch": 6,
+    "track": 1,
+    "retained_ns": 107107999999,
+    "withheld": [
+      107147999999,
+      107197999999,
+      107237999999
+    ],
+    "zeros": [
+      107215999999,
+      107235999999,
+      107255999999
+    ]
+  },
+  "final_owner": "HOLD",
+  "paused": true,
+  "overlaps": 0,
+  "contact_samples": 10471,
+  "report_sha256": "17a42817eb488293bc0a353313c1052c3a3ad5c6961b725d5a2737cf08bb895d"
+}

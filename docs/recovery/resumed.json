@@ -1,0 +1,38 @@
+{
+  "status": "PASS",
+  "fixture": "red_clear",
+  "event": {
+    "start_ns": 107103999999,
+    "start_wall_ns": 115085827650618,
+    "capture_ns": 107007999999,
+    "status": "RESUMED",
+    "resume_capture_ns": 107087999999,
+    "elapsed_ns": 20000000,
+    "elapsed_wall_ns": 19464668
+  },
+  "interruption": {
+    "epoch": 6,
+    "track": 1,
+    "retained_ns": 107007999999,
+    "withheld": [
+      107047999999
+    ],
+    "zeros": [
+      107103999999
+    ]
+  },
+  "age_ms": 96.0,
+  "resume_age_ms": 36.0,
+  "selected_bin": "bin_a",
+  "inbound": {
+    "status": "PASS",
+    "start_x_m": 0.72860679143,
+    "closure_x_m": 0.533809650002,
+    "travel_m": 0.19479714142799998
+  },
+  "final_owner": "HOLD",
+  "reset": "PASS",
+  "overlaps": 0,
+  "report_sha256": "a0ef2b2d517c2c9a9567bfc56f50cbc349ad0ee6110f6e0e848d5441ec9a7aac",
+  "inputs_sha256": "8eb1b615032414085cee198b08125169fbba8ff530380a9be249c1c044b9e150"
+}
