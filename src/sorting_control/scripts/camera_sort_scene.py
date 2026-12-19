@@ -17,6 +17,10 @@ class SortScene(CameraScene):
     def __init__(self):
         self.floor_id='';self.floor_since=0;self.placed=None;self.last_signature=None;self.release_hand=None;self.release_ns=0
         super().__init__();self.sort_config=yaml.safe_load((Path(get_package_share_directory('sorting_control'))/'config/m3d.yaml').read_text())
+        if self.declare_parameter('produce_station',False).value:
+            from produce_config import configure_produce, add_bin_c
+            configure_produce(self.sort_config)
+            add_bin_c(self.template)
         self.floor_supported=False;self.tare_samples={}
         adapter=SimpleNamespace(node=self,buffer=self.buffer,s=self.sort_config,now_ns=lambda:self.get_clock().now().nanoseconds)
         self.wrist=WristObserver(adapter)

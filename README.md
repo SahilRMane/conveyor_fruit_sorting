@@ -5,7 +5,9 @@ The system combines camera tracking, confidence-based inspection, predictive int
 
 **Stack** C++ · Python · ROS 2 Jazzy · MuJoCo · MoveIt 2 · ros2_control
 
-[Watch the three-bin demo](docs/produce/inbound.mp4) · [Run the interactive conveyor](tools/live_produce/README.md)
+[Run the three-bin ROS 2 station](docs/ros-produce/README.md) · [View the nine wrist captures](docs/ros-produce/README.md#three-bin-sorting-in-ros-2) · [Watch the standalone demo](docs/produce/inbound.mp4)
+
+The ROS station sorted all nine simulated apple, banana and orange conditions into A (ripe), B (raw) and C (rotten). [Two separate live recovery tests](docs/recovery/README.md) verified a short brake and resumption, then a safe stop during sustained feedback loss.
 
 **Held-out ROS comparison** · [33/33 episodes passed](docs/held-out-14.json) across three controllers, with 15 correct placements and 18 expected exits. [Results and limitations](STATUS.md) · [Reproduction steps](docs/CONTROL_COMPARISON.md#headless-timing-replication)
 

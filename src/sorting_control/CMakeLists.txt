@@ -61,7 +61,7 @@ install(FILES scripts/prediction_core.py scripts/m2b_common.py scripts/m2b_runti
 install(PROGRAMS scripts/grasp_scene.py scripts/test_m2c.py scripts/validate_m2c_files.py DESTINATION lib/${PROJECT_NAME})
 install(FILES scripts/grasp_core.py scripts/m2c_runtime.py scripts/m2c_reset.py DESTINATION lib/${PROJECT_NAME})
 install(PROGRAMS scripts/camera_sort_scene.py scripts/camera_sort.py DESTINATION lib/${PROJECT_NAME})
-install(FILES scripts/sort_core.py scripts/sort_planning.py scripts/hold_reference.py scripts/wrist_support.py scripts/m3d_parameters.py DESTINATION lib/${PROJECT_NAME})
+install(FILES scripts/produce_config.py scripts/sort_core.py scripts/sort_planning.py scripts/hold_reference.py scripts/wrist_support.py scripts/m3d_parameters.py DESTINATION lib/${PROJECT_NAME})
 install(PROGRAMS scripts/camera_scene.py scripts/camera_pickup.py DESTINATION lib/${PROJECT_NAME})
 install(FILES scripts/camera_grasp_core.py scripts/camera_scene_checks.py DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME})

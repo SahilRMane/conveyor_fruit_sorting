@@ -1,0 +1,35 @@
+{
+  "status": "PASS",
+  "seed": 129,
+  "cases": [
+    {
+      "status": "PASS",
+      "label": "apple_ripe",
+      "decision": "apple_ripe",
+      "bin": "bin_a",
+      "score": 0.9997682257582037,
+      "travel_m": 0.1946974892440001,
+      "floor_N": [
+        5.1012,
+        0,
+        0
+      ],
+      "final_xyz": [
+        0.450052726863,
+        0.419859202164,
+        0.305972699194
+      ],
+      "settled_samples": 188,
+      "max_slip_mm": 1.7518823831092205,
+      "max_delivery_ms": 22.0,
+      "wrist_age_ms": 14.0,
+      "scene_sha256": "d0f8c7256d4dbae32772290700eab2dafa24977284e33c5054a973ca3f10f16b",
+      "reset": "PASS",
+      "owner": "HOLD",
+      "overlaps": 0,
+      "model_sha256": "d349e2dd2e20ae001fa71b6d03fdbf60bc5c4fe9c7362e9b7862ffbd45136136",
+      "report_sha256": "2521857f8b2be2b517dc27265c88f96818094f446c4d4b1c103b822a7751553e",
+      "case_sha256": "d3b78e6b752eca4cccaf74d561c78712133e66afe8872c92cf70d399ec60e025"
+    }
+  ]
+}

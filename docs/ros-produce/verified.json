@@ -1,0 +1,330 @@
+{
+  "status": "PASS",
+  "seed": 129,
+  "cases": [
+    {
+      "status": "PASS",
+      "label": "apple_ripe",
+      "decision": "apple_ripe",
+      "bin": "bin_a",
+      "score": 0.9987565788447548,
+      "travel_m": 0.19478459800399994,
+      "floor_N": [
+        5.1012,
+        0,
+        0
+      ],
+      "final_xyz": [
+        0.450064474627,
+        0.41986203914,
+        0.305972699194
+      ],
+      "settled_samples": 189,
+      "max_slip_mm": 1.6456947526805439,
+      "max_delivery_ms": 22.0,
+      "wrist_age_ms": 16.0,
+      "scene_sha256": "4b5f7171fc0695076a726ee0f127ea12843e522d85b2d87713cb34182434889f",
+      "reset": "PASS",
+      "owner": "HOLD",
+      "overlaps": 0,
+      "model_sha256": "d349e2dd2e20ae001fa71b6d03fdbf60bc5c4fe9c7362e9b7862ffbd45136136",
+      "report_sha256": "6a4ce8f14c6e1caf41ac8ca9f5a9070ea3ca8b79edff59f5196a819803bf0902",
+      "case_sha256": "9a7baaec89fdaa0cdf34c3afcc77a97fbedaba600fd2bc4f4c2d6f6b1502147c",
+      "frame_sha256": "8869685945898d9f67b8aa42b9ad8dd62aea6995c80c11d01ba3a0048de6e08f",
+      "crop_xyxy": [
+        182,
+        40,
+        266,
+        126
+      ]
+    },
+    {
+      "status": "PASS",
+      "label": "apple_raw",
+      "decision": "apple_raw",
+      "bin": "bin_b",
+      "score": 0.9996785747699312,
+      "travel_m": 0.19470165895199998,
+      "floor_N": [
+        0,
+        5.1012,
+        0
+      ],
+      "final_xyz": [
+        0.45004777952,
+        -0.420444163237,
+        0.305972699194
+      ],
+      "settled_samples": 190,
+      "max_slip_mm": 1.6372718852947432,
+      "max_delivery_ms": 24.0,
+      "wrist_age_ms": 14.0,
+      "scene_sha256": "ab5eea134cf92799591abcb88042e6b5b3229a44fceac84aa4bb289aa3163aac",
+      "reset": "PASS",
+      "owner": "HOLD",
+      "overlaps": 0,
+      "model_sha256": "d349e2dd2e20ae001fa71b6d03fdbf60bc5c4fe9c7362e9b7862ffbd45136136",
+      "report_sha256": "0aa7980ecdd6f5fdb4ebea92aa108a3c377a80265b9861f6d9b485a60f671469",
+      "case_sha256": "a691fd0d0ddc22d138fbbe9d9cbc0f2bc85d4dbb41ddd2a2e5dfe5192385124e",
+      "frame_sha256": "f083198f138e658ab8124467d163d74630654c9338e25d4212ab2cc896514955",
+      "crop_xyxy": [
+        183,
+        40,
+        266,
+        126
+      ]
+    },
+    {
+      "status": "PASS",
+      "label": "apple_rotten",
+      "decision": "apple_rotten",
+      "bin": "bin_c",
+      "score": 0.9984731418431578,
+      "travel_m": 0.19480165895200008,
+      "floor_N": [
+        0,
+        0,
+        5.1012
+      ],
+      "final_xyz": [
+        0.110057383745,
+        0.419520027093,
+        0.305972699194
+      ],
+      "settled_samples": 192,
+      "max_slip_mm": 2.3220943360256263,
+      "max_delivery_ms": 24.0,
+      "wrist_age_ms": 14.0,
+      "scene_sha256": "6e4a2d675679de68b20105fc746af4e398106c535057953f362ed2a0aa5a6db4",
+      "reset": "PASS",
+      "owner": "HOLD",
+      "overlaps": 0,
+      "model_sha256": "d349e2dd2e20ae001fa71b6d03fdbf60bc5c4fe9c7362e9b7862ffbd45136136",
+      "report_sha256": "255a225a420478446ba03ab516ea0c1b574e4186e449520ffb0fa86db1818cd9",
+      "case_sha256": "f9ffc3f196e4d0d662d426987082a08ccc9ada69ac007113cad7e0bbb15583be",
+      "frame_sha256": "b1ef2ef2bf48944b70075af815fa8e12f46ca86c2b235fc12abe2eeb60e99b73",
+      "crop_xyxy": [
+        182,
+        40,
+        266,
+        126
+      ]
+    },
+    {
+      "status": "PASS",
+      "label": "banana_ripe",
+      "decision": "banana_ripe",
+      "bin": "bin_a",
+      "score": 0.999817360489933,
+      "travel_m": 0.19477669042699997,
+      "floor_N": [
+        5.1012,
+        0,
+        0
+      ],
+      "final_xyz": [
+        0.450059631794,
+        0.419874118058,
+        0.305972699194
+      ],
+      "settled_samples": 190,
+      "max_slip_mm": 1.5545165287777851,
+      "max_delivery_ms": 22.0,
+      "wrist_age_ms": 14.0,
+      "scene_sha256": "0884c5c79738f2f3ee382f639c8eb446d7fb105bc87be1b8c1d6f8069b69c57c",
+      "reset": "PASS",
+      "owner": "HOLD",
+      "overlaps": 0,
+      "model_sha256": "d349e2dd2e20ae001fa71b6d03fdbf60bc5c4fe9c7362e9b7862ffbd45136136",
+      "report_sha256": "a5156c2cc3ab299083c7a9ea49b3dc8753acafab214600996371ee5bda272c7b",
+      "case_sha256": "045325fc3ddccdbbfcb4233f904fcbd9d23e6aaa8277f8c6886f6acf992063f0",
+      "frame_sha256": "b6cd69ff20d5f03734e42915b4148e994beef37437d4770317f0e986587d3454",
+      "crop_xyxy": [
+        182,
+        40,
+        266,
+        126
+      ]
+    },
+    {
+      "status": "PASS",
+      "label": "banana_raw",
+      "decision": "banana_raw",
+      "bin": "bin_b",
+      "score": 0.999732765641189,
+      "travel_m": 0.19476165895200004,
+      "floor_N": [
+        0,
+        5.1012,
+        0
+      ],
+      "final_xyz": [
+        0.450063771466,
+        -0.420212450446,
+        0.305972699194
+      ],
+      "settled_samples": 189,
+      "max_slip_mm": 1.6821209860302828,
+      "max_delivery_ms": 22.0,
+      "wrist_age_ms": 14.0,
+      "scene_sha256": "620e7c4c323f09377d3d971e4b097e4ace313fccf0c691fccdde9ed7653bcd15",
+      "reset": "PASS",
+      "owner": "HOLD",
+      "overlaps": 0,
+      "model_sha256": "d349e2dd2e20ae001fa71b6d03fdbf60bc5c4fe9c7362e9b7862ffbd45136136",
+      "report_sha256": "2e942263123b400a7e2511b88ea5264129a55a6194059ca572f4a54054cfabf8",
+      "case_sha256": "9a0bf0e33b958156f126a390993c4564db26d5b2e2fe760edd74f125c6560306",
+      "frame_sha256": "ffcc0040f866f16b52c981e702548b3715e80994c79ba075af1593b51bf355ef",
+      "crop_xyxy": [
+        182,
+        40,
+        266,
+        126
+      ]
+    },
+    {
+      "status": "PASS",
+      "label": "banana_rotten",
+      "decision": "banana_rotten",
+      "bin": "bin_c",
+      "score": 0.9996639359897448,
+      "travel_m": 0.194576690427,
+      "floor_N": [
+        0,
+        0,
+        5.1012
+      ],
+      "final_xyz": [
+        0.110052133057,
+        0.41958543848,
+        0.305972699194
+      ],
+      "settled_samples": 192,
+      "max_slip_mm": 2.4169122793697064,
+      "max_delivery_ms": 22.0,
+      "wrist_age_ms": 16.0,
+      "scene_sha256": "12e3edea27b3ead348158d83e40a4a11d6cb3cefca1ad22489991455fa8ec545",
+      "reset": "PASS",
+      "owner": "HOLD",
+      "overlaps": 0,
+      "model_sha256": "d349e2dd2e20ae001fa71b6d03fdbf60bc5c4fe9c7362e9b7862ffbd45136136",
+      "report_sha256": "b22085589e996e404589337cbb78731d06982c80bdfeb975e011dfcc5ed36e6e",
+      "case_sha256": "87805d5d2561aad156fd9d3e3d3e898ce3498cc8bd50d36ad7837744e9643586",
+      "frame_sha256": "f6b2e079536761e936f3d394808276443fd520b14f9a0a16f87086973e71905e",
+      "crop_xyxy": [
+        182,
+        40,
+        266,
+        126
+      ]
+    },
+    {
+      "status": "PASS",
+      "label": "orange_ripe",
+      "decision": "orange_ripe",
+      "bin": "bin_a",
+      "score": 0.9999739185364374,
+      "travel_m": 0.19469757444300007,
+      "floor_N": [
+        5.1012,
+        0,
+        0
+      ],
+      "final_xyz": [
+        0.450059713078,
+        0.41985280835,
+        0.305972699194
+      ],
+      "settled_samples": 188,
+      "max_slip_mm": 1.6049527706362097,
+      "max_delivery_ms": 22.0,
+      "wrist_age_ms": 16.0,
+      "scene_sha256": "a9c427ece3772bce983226f7200910d2bb126ec4a35e59e8f3b43ecf0fb38e73",
+      "reset": "PASS",
+      "owner": "HOLD",
+      "overlaps": 0,
+      "model_sha256": "d349e2dd2e20ae001fa71b6d03fdbf60bc5c4fe9c7362e9b7862ffbd45136136",
+      "report_sha256": "bc32276818b9ed48a6ba84f4a1fb4c5d242bf50a18f760de6dd27cee2314517d",
+      "case_sha256": "9efdc3e9c3f6fb977d6bf508898094359a58c5c235dda291f9b1739d6c6cfd47",
+      "frame_sha256": "f3d2f8e4ee77cd7ebc57b6b39645d350cc0cd9f4b3998cb87249c329f11b7080",
+      "crop_xyxy": [
+        183,
+        40,
+        266,
+        126
+      ]
+    },
+    {
+      "status": "PASS",
+      "label": "orange_raw",
+      "decision": "orange_raw",
+      "bin": "bin_b",
+      "score": 0.9992215201066093,
+      "travel_m": 0.194617658952,
+      "floor_N": [
+        0,
+        5.1012,
+        0
+      ],
+      "final_xyz": [
+        0.450054248206,
+        -0.420280732448,
+        0.305972699194
+      ],
+      "settled_samples": 189,
+      "max_slip_mm": 1.603848756318715,
+      "max_delivery_ms": 22.0,
+      "wrist_age_ms": 16.0,
+      "scene_sha256": "a02338d2fba34c04aca7190ce013a04df55f8ec41560e1f256de983c4708502b",
+      "reset": "PASS",
+      "owner": "HOLD",
+      "overlaps": 0,
+      "model_sha256": "d349e2dd2e20ae001fa71b6d03fdbf60bc5c4fe9c7362e9b7862ffbd45136136",
+      "report_sha256": "e82236cce8352f0cd4a732ceb34fd79b4d1b395c253ca30ee175dc8d437b2b5b",
+      "case_sha256": "5c559236c89016e0629dd7fe50989b37ca3366ce8f6bc28864196c9c71f2a1cb",
+      "frame_sha256": "f9af6e5c109e411e1368921cadfa41e25bb208cf7287eacd05157374096a5cbe",
+      "crop_xyxy": [
+        183,
+        40,
+        266,
+        126
+      ]
+    },
+    {
+      "status": "PASS",
+      "label": "orange_rotten",
+      "decision": "orange_rotten",
+      "bin": "bin_c",
+      "score": 0.9485180825428309,
+      "travel_m": 0.19479669042699999,
+      "floor_N": [
+        0,
+        0,
+        5.1012
+      ],
+      "final_xyz": [
+        0.110055242245,
+        0.419574609625,
+        0.305972699194
+      ],
+      "settled_samples": 191,
+      "max_slip_mm": 2.3489369272214424,
+      "max_delivery_ms": 22.0,
+      "wrist_age_ms": 14.0,
+      "scene_sha256": "48ad311247b173d2ea190aba6c1bc896fde2ce2b73295b74aa8429a5a82a033d",
+      "reset": "PASS",
+      "owner": "HOLD",
+      "overlaps": 0,
+      "model_sha256": "d349e2dd2e20ae001fa71b6d03fdbf60bc5c4fe9c7362e9b7862ffbd45136136",
+      "report_sha256": "62b89179c90542b85582a84e9c842d8214966deb7e3b72f4b175c8971897300d",
+      "case_sha256": "c8f55372a2806b2407fb1c19f782ab84eebca58a482d1c4beb1d65b52861ea86",
+      "frame_sha256": "5d714760c2011b3401435256ce39698d1524f2a71ece209cb7d62a8dd812ec1d",
+      "crop_xyxy": [
+        182,
+        40,
+        266,
+        126
+      ]
+    }
+  ]
+}

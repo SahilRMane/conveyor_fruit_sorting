@@ -44,7 +44,7 @@ class SortEvaluator(Evaluator):
             require(min(value['left_force_N'],value['right_force_N'])>.2,'Physical contact lost during placement')
         if self.phase=='transfer':require(rise>self.s['minimum_airborne_transfer_rise_m'] and value['support_force_N']+sum(value['bin_floor_force_N'])<.1,'Transfer clearance/support condition failed')
         if self.decision and self.decision.proposed_bin in self.s['bins']:
-            index=self.s['bins'][self.decision.proposed_bin]['index'];require(value['bin_floor_force_N'][1-index]<.1,'Tray touched the unselected bin')
+            index=self.s['bins'][self.decision.proposed_bin]['index'];require(all(force < .1 for i,force in enumerate(value['bin_floor_force_N']) if i != index),'Tray touched the unselected bin')
             require(value['bin_floor_force_N'][index]<2*.52*9.81,'Bin-floor force exceeded twice payload weight')
     def audit(self):
         # Names and subscription endpoints become visible independently. Wait
@@ -108,7 +108,7 @@ class SortEvaluator(Evaluator):
             q=value['tray_quat_wxyz'];world=np.eye(4);world[:3,:3]=rotation([q[1],q[2],q[3],q[0]]);world[:3,3]=value['tray_xyz']
             require(footprint_inside_estimate(world,decision['bin_id'],self.s),'Physical footprint is outside the bin')
             require(np.linalg.norm(np.asarray(value['tray_xyz'])-center)<.003,'Physical tray is outside bin-centre tolerance')
-            require(value['bin_floor_force_N'][index]>.5 and abs(value['bin_floor_force_N'][index]-.52*9.81)<.5 and value['bin_floor_force_N'][1-index]<.1,'Wrong or incomplete bin support')
+            require(value['bin_floor_force_N'][index]>.5 and abs(value['bin_floor_force_N'][index]-.52*9.81)<.5 and all(force < .1 for i,force in enumerate(value['bin_floor_force_N']) if i != index),'Wrong or incomplete bin support')
             require(value['left_force_N']+value['right_force_N']<.1,'Fingers retained physical contact')
             require(max(abs(v) for v in value['tray_linear_velocity_m_s'])<.002 and max(abs(v) for v in value['tray_angular_velocity_rad_s'])<.02,'Placed tray not settled')
         require(self.owner.get('owner')=='HOLD' and self.owner['stats']['overlap_violations']==0,'Final owner/overlap failure')
@@ -121,5 +121,5 @@ class SortEvaluator(Evaluator):
         for client in self.scene_clients:
             request=GetPlanningScene.Request();request.components.components=PlanningSceneComponents.ALLOWED_COLLISION_MATRIX
             matrix=self.call(client,request).scene.allowed_collision_matrix
-            require(not any(collision_allowed(matrix,part,bin_id+'_floor') for part in TRAY_IDS for bin_id in ('bin_a','bin_b')),'Destination permissions remained after reset')
+            require(not any(collision_allowed(matrix,part,bin_id+'_floor') for part in TRAY_IDS for bin_id in self.s['bins']),'Destination permissions remained after reset')
         result['destination_permissions_reset']='PASS';return result

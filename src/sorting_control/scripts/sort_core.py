@@ -37,7 +37,7 @@ def placement_scene(template,target,base_settings,allow,relative,source_contact,
         return message
     message=scene_for_camera(template,target,base_settings,allow,relative,source_contact)
     if floor_id:
-        require(relative is not None and floor_id in ('bin_a_floor','bin_b_floor'),'Destination allowance requires carried geometry')
+        require(relative is not None and (floor_id in ('bin_a_floor','bin_b_floor') or (floor_id=='bin_c_floor' and any(o.id==floor_id for o in template.world.collision_objects))),'Destination allowance requires carried geometry')
         names=message.allowed_collision_matrix.entry_names
         if floor_id not in names:
             from moveit_msgs.msg import AllowedCollisionEntry

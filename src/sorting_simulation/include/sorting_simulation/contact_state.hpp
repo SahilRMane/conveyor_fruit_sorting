@@ -9,7 +9,7 @@
 namespace sorting_simulation {
 struct SceneIds {
   int tray, support, root, left, right, hand, bar, floor, finger1, finger2, gripper;
-  std::array<int,2> bins{{-1,-1}}, bin_floors{{-1,-1}};
+  std::array<int,3> bins{{-1,-1,-1}}, bin_floors{{-1,-1,-1}};
   int id(const mjModel* m, mjtObj type, const char* name) {
     int result = mj_name2id(m, type, name);
     if (result < 0) throw std::runtime_error(std::string("Missing scene name: ") + name);
@@ -24,8 +24,8 @@ struct SceneIds {
     finger1=id(m,mjOBJ_JOINT,"panda_finger_joint1");
     finger2=id(m,mjOBJ_JOINT,"panda_finger_joint2");
     gripper=id(m,mjOBJ_ACTUATOR,"panda_finger_joint1");
-    for(int i=0;i<2;++i) {
-      std::string name=i==0 ? "bin_a" : "bin_b";
+    for(int i=0;i<3;++i) {
+      std::string name=std::string("bin_")+char('a'+i);
       bins[i]=mj_name2id(m,mjOBJ_BODY,name.c_str());
       if(bins[i]>=0) bin_floors[i]=id(m,mjOBJ_GEOM,(name+"_floor").c_str());
     }
@@ -43,12 +43,12 @@ struct ContactState {
   std::array<double,3> tray{}, hand{};
   std::array<double,4> tray_quat{}, hand_quat{};
   std::array<double,2> fingers{};
-  std::array<double,2> bin_floor_N{}, bin_wall_N{}, bin_top_z{};
-  std::array<std::array<double,3>,2> bin_xyz{}, bin_half_size{};
+  std::array<double,3> bin_floor_N{}, bin_wall_N{}, bin_top_z{};
+  std::array<std::array<double,3>,3> bin_xyz{}, bin_half_size{};
   std::array<double,3> tray_linear_velocity{}, tray_angular_velocity{};
   std::array<double,3> hand_linear_velocity{};
   double tray_floor_N=0, external_force_x_N=0, external_torque_y_Nm=0;
-  std::array<int,2> bins_present{};
+  std::array<int,3> bins_present{};
 };
 inline ContactState sample(const mjModel* m, const mjData* d, const SceneIds& ids) {
   ContactState s; s.time=d->time;
@@ -68,7 +68,7 @@ inline ContactState sample(const mjModel* m, const mjData* d, const SceneIds& id
   std::copy_n(velocity+3,3,s.hand_linear_velocity.begin());
   s.external_force_x_N=d->xfrc_applied[6*ids.tray];
   s.external_torque_y_Nm=d->xfrc_applied[6*ids.tray+4];
-  for(int i=0;i<2;++i) if(ids.bins[i]>=0) {
+  for(int i=0;i<3;++i) if(ids.bins[i]>=0) {
     s.bins_present[i]=1;
     int geom=ids.bin_floors[i];
     std::copy_n(d->geom_xpos+3*geom,3,s.bin_xyz[i].begin());
@@ -87,7 +87,7 @@ inline ContactState sample(const mjModel* m, const mjData* d, const SceneIds& id
     if ((a==ids.tray && b==ids.support)||(b==ids.tray && a==ids.support))
       s.support_N+=std::max(0.0,force[0]);
     bool env_a=a==ids.tray || a==ids.support, env_b=b==ids.tray || b==ids.support;
-    for(int bin=0;bin<2;++bin) if(ids.bins[bin]>=0) {
+    for(int bin=0;bin<3;++bin) if(ids.bins[bin]>=0) {
       env_a=env_a || a==ids.bins[bin];env_b=env_b || b==ids.bins[bin];
       if((a==ids.tray && b==ids.bins[bin]) || (b==ids.tray && a==ids.bins[bin])) {
         bool on_floor=c.geom[0]==ids.bin_floors[bin] || c.geom[1]==ids.bin_floors[bin];
@@ -118,12 +118,25 @@ inline std::string state_json(const ContactState& s) {
   array_json(out,s.tray); out<<",\"tray_quat_wxyz\":";array_json(out,s.tray_quat);
   out<<",\"hand_xyz\":";array_json(out,s.hand);out<<",\"hand_quat_wxyz\":";array_json(out,s.hand_quat);
   out<<",\"finger_positions_m\":";array_json(out,s.fingers);
-  out<<",\"contact_schema_version\":2,\"bins_present\":";array_json(out,s.bins_present);
-  out<<",\"bin_names\":[\"bin_a\",\"bin_b\"],\"bin_floor_force_N\":";array_json(out,s.bin_floor_N);
-  out<<",\"bin_wall_force_N\":";array_json(out,s.bin_wall_N);
-  out<<",\"bin_floor_top_z\":";array_json(out,s.bin_top_z);
-  out<<",\"bin_floor_xyz\":[";array_json(out,s.bin_xyz[0]);out<<',';array_json(out,s.bin_xyz[1]);out<<']';
-  out<<",\"bin_floor_half_size\":[";array_json(out,s.bin_half_size[0]);out<<',';array_json(out,s.bin_half_size[1]);out<<']';
+  // Keep the original two-bin wire format for legacy scenes.
+  const bool third=s.bins_present[2];
+  auto bins=[&](const auto& values) {
+    out<<'['<<values[0]<<','<<values[1];
+    if(third) out<<','<<values[2];
+    out<<']';
+  };
+  auto vectors=[&](const auto& values) {
+    out<<'[';array_json(out,values[0]);out<<',';array_json(out,values[1]);
+    if(third) { out<<',';array_json(out,values[2]); }
+    out<<']';
+  };
+  out<<",\"contact_schema_version\":"<<(third?3:2)<<",\"bins_present\":";bins(s.bins_present);
+  out<<",\"bin_names\":[\"bin_a\",\"bin_b\""<<(third?",\"bin_c\"":"")<<']';
+  out<<",\"bin_floor_force_N\":";bins(s.bin_floor_N);
+  out<<",\"bin_wall_force_N\":";bins(s.bin_wall_N);
+  out<<",\"bin_floor_top_z\":";bins(s.bin_top_z);
+  out<<",\"bin_floor_xyz\":";vectors(s.bin_xyz);
+  out<<",\"bin_floor_half_size\":";vectors(s.bin_half_size);
   out<<",\"tray_linear_velocity_m_s\":";array_json(out,s.tray_linear_velocity);
   out<<",\"hand_linear_velocity_m_s\":";array_json(out,s.hand_linear_velocity);
   out<<",\"tray_angular_velocity_rad_s\":";array_json(out,s.tray_angular_velocity);

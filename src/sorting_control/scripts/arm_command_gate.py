@@ -60,6 +60,7 @@ class CommandGate(Node):
             self.declare_parameter(name, value)
         # An explicit service prevents a second planning-scene server from
         # being selected during startup. Empty retains M2A auto-discovery.
+        self.produce_station = self.declare_parameter("produce_station", False).value
         self.declare_parameter("planning_scene_service", "")
         self.group = ReentrantCallbackGroup()
         self.wall_clock = Clock(clock_type=ClockType.STEADY_TIME)
@@ -315,6 +316,8 @@ class CommandGate(Node):
         if not self.scene_verified:
             self.startup_stage = "collision_scene"
             expected = {b["id"] for b in yaml.safe_load((Path(get_package_share_directory("sorting_control"))/"config/fixtures.yaml").read_text())["boxes"]}
+            if self.produce_station:
+                expected.update([name.replace('bin_a_', 'bin_c_') for name in expected if name.startswith('bin_a_')])
             end = time.monotonic()+10.0
             while True:
                 request = GetPlanningScene.Request()
