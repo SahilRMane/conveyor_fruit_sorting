@@ -63,3 +63,11 @@ Implemented and simulation validated for a single physical tray per session. Add
 * Results under results/live/check02 and docs/produce/live-results.json. All nine expected fruit-condition pairs passed the same detection, reach, physical lift, release, support and settling checks. Travel was 186.3 mm before the grasp. Seed 0 templates, seed 129 tests, shared scan identities. Viewer trial results/live/viewer01 passed with a rotten banana placed in C. The recording uses results/live/video01.
 * results/audit/followup-tests.log records 777 repository tests and 14 selected tool tests passing. The interactive test used the desktop viewer and the full matrix used offscreen rendering.
 * Limitations include synthetic peel changes, no distinct test specimens and a separate in-process controller. Next evaluate new scan instances and uncertain views before proposing ROS condition routing. Real fruit performance remains unknown.
+
+## M7A timing investigation and replication
+
+* 05 used separate CPU sets and lost its parent runner after three passes. The fourth episode independently reported Hand TF age. No complete batch summary exists. Managed runs now survive terminal closure.
+* 06 stopped at startup on the finger-open guard. 07 passed one case before a 54 ms delivery. 08 disabled the viewer and passed two before a 74 ms delivery. The traced draw-to-pixels interval alone took 56.47 ms. Kept all appearance, timing and contact gates fixed.
+* 09 used a 60-second low-load window, CPU affinity, temporary performance profile and headless simulation. Fifteen consecutive passes with six correct physical sorts and nine exits. Episode 16 encountered a system suspend at 01:54:15 and stale feedback on resume at 11:11:30. Gate FAULT, no certified HOLD, placement or reset. No continuation of that run. Audited completed reports via tools/release/report.py. See docs/measured-results.json.
+* Added the GNOME power wrapper for a fresh replication. Three new scheduling tests pass. See docs/CONTROL_COMPARISON.md for commands. Release requires 33/33 under a single frozen plan.
+* The next replication waited ten minutes for mains and timed out before creating a plan. The laptop was discharging with insufficient energy for a full run. GNOME accepted and released the idle inhibitor in a standalone smoke test. A full powered run remains pending.

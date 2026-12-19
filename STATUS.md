@@ -47,3 +47,7 @@ In development, predictive control reduced mean per-sort tracking RMS from 0.330
 ## Live three-bin demonstration
 
 [Run the viewer](tools/live_produce/README.md) or [watch a physical tray sort](docs/produce/inbound.mp4). All [nine simulated combinations](docs/produce/live-results.json) passed, including bilateral pickup and settled placement. The desktop viewer also placed a rotten banana tray in C. The belt drives toward the arm at 15 mm/s. The scanner uses overhead RGB templates of synthetic conditions on three real meshes. This separate MuJoCo experiment leaves the two-bin ROS comparison unchanged.
+
+## Held-out timing follow-up
+
+Attempt 05 was interrupted without a batch summary. Attempts 06, 07 and 08 stopped on the finger-open guard or camera timing. With the viewer disabled and a quiet host, attempt 09 passed 15 episodes before the system suspended. On wake the arm gate faulted on stale feedback. The final 17 episodes were unexecuted. This run failed. See the [headless replication procedure](docs/CONTROL_COMPARISON.md#headless-timing-replication).

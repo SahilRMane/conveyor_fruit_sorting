@@ -43,6 +43,9 @@ def freeze(args, prepare):
     held = args.profile == 'held-out'
     inbound = args.profile == 'inbound'
     cases = design(inbound_cases(frozen['cases']) if inbound else frozen['cases'], held)
+    headless = getattr(args, 'headless', False)
+    batch.require(not headless or held or inbound, 'Headless requires a derived scene')
+    frozen['headless'] = headless
     if held or inbound:
         derive = inbound_variant if inbound else variant
         for case in cases:
@@ -69,7 +72,8 @@ def execute(args, case, out, frozen):
     import run_seeded_m5 as batch
 
     def launch(path):
-        return [str(HERE / 'held_out.launch.py'), f'suite_dir:={args.suite_dir}', f'case_file:={path}']
+        return [str(HERE / 'held_out.launch.py'), f'suite_dir:={args.suite_dir}', f'case_file:={path}',
+                f"headless:={str(frozen['headless']).lower()}"]
 
     def evaluate(report, expected, manifest):
         batch.require(report['checkpoint'] == 'matched-episode'
@@ -93,6 +97,7 @@ def main():
     parser.add_argument('--profile', required=True, choices=('development', 'held-out', 'inbound'))
     for name in ('suite-dir', 'm4-batch-dir', 'left-report', 'right-report', 'm5f-dir', 'plan-dir'):
         parser.add_argument('--' + name, type=lambda s: Path(s).resolve(), required=True)
+    parser.add_argument('--headless', action='store_true', help='Disable only the desktop MuJoCo viewer')
     args = parser.parse_args()
     import run_seeded_m5 as batch
     batch.require(1 <= int(os.environ.get('ROS_DOMAIN_ID', '0')) <= 232, 'Set ROS_DOMAIN_ID')
@@ -105,7 +110,7 @@ def main():
         batch.write_json(plan, frozen)
         print(f"Prepared {len(frozen['cases'])} episodes, no simulator started. Plan SHA256 {batch.sha(plan)}")
         return 0
-    batch.require(os.environ.get('DISPLAY') and batch.read(plan) == frozen,
+    batch.require((args.headless or os.environ.get('DISPLAY')) and batch.read(plan) == frozen,
                   'Desktop missing or frozen plan differs')
     frozen['inputs'][str(plan)] = batch.sha(plan)
     return batch.run(args, frozen, args.plan_dir / 'runs', execute=execute, summarize=comparison)

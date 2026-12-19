@@ -91,7 +91,7 @@ for name in ('status', 'planned_episodes', 'failed_episodes', 'not_run_episodes'
 PY
 ```
 
-Each profile schedules 33 visible episodes. Three controllers share each of the eleven M5F fixture and arrival combinations, including the green right reveal. The within-condition order is shuffled with seed 61403. Each group uses a single scene, scenario seed and frozen selector. Physics and MoveIt planning are not seeded. The held-out variable is **cue appearance**. Each fixture and arrival gets a deterministic release seed. The dominant RGB channel lies in 0.60–0.67 and the others in 0.12–0.15, disjoint from the M4B/M5C generator's 0.68–0.88 and 0.04–0.11. The launch checks the derived XML against a fresh reconstruction. Geometry, contacts, occlusion, class, belt speed and arrival positions remain unchanged. This design does not establish generalization to real fruit, new layouts or faster conveyors. Reserve these appearances for evaluation. Tuning on them consumes the holdout.
+Development and held-out comparisons each schedule 33 episodes. The default opens a viewer. Three controllers share each of the eleven M5F fixture and arrival combinations, including the green right reveal. The within-condition order is shuffled with seed 61403. Each group uses a single scene, scenario seed and frozen selector. Physics and MoveIt planning are not seeded. The held-out variable is **cue appearance**. Each fixture and arrival gets a deterministic release seed. The dominant RGB channel lies in 0.60–0.67 and the others in 0.12–0.15, disjoint from the M4B/M5C generator's 0.68–0.88 and 0.04–0.11. The launch checks the derived XML against a fresh reconstruction. Geometry, contacts, occlusion, class, belt speed and arrival positions remain unchanged. This design does not establish generalization to real fruit, new layouts or faster conveyors. Reserve these appearances for evaluation. Tuning on them consumes the holdout.
 
 ## Controller and scoring contracts
 
@@ -188,7 +188,11 @@ For the already recorded runs, regenerate the summary using the following comman
 
 ```bash
 R=results/selector-02
-python tools/release/report.py "results/report-$(date +%s)" "$R/m5f-04" "$R"/{inbound-03,development-01,held-out-*}/runs "$R"/supplement-*
+batches=()
+for folder in "$R"/{inbound-03,development-01,held-out-*}/runs "$R"/supplement-*; do
+    if test -f "$folder/summary.json"; then batches+=("$folder"); else echo "Incomplete $folder"; fi
+done
+python tools/release/report.py "results/report-$(date +%s)" "$R/m5f-04" "${batches[@]}"
 ```
 
 ### Review the held-out stop
@@ -213,3 +217,19 @@ python -m json.tool "$D/runs/summary.json" | head -n 16
 ```
 
 Acceptance requires 33 successful episodes, zero failed and zero unexecuted. Retain the summary, manifest and the complete failing episode directory on any stop. The commands do not change the original plans or reports.
+
+### Headless timing replication
+
+The optional `--headless` flag on prepare and run suppresses the desktop viewer for derived scenes. It is part of the frozen plan. NVIDIA EGL still renders the camera images. Use the same validated installation and M5F evidence as above. The following commands target the development laptop with two eight-core CPU groups and adjacent SMT siblings. Review `lscpu -e` and set `SORTING_SIM_CPUS` and `SORTING_POLICY_CPUS` to separate allowed CPU lists on other hosts.
+
+```bash
+source results/audit/run-env.sh
+R="$PWD/results/selector-02"
+D="$R/held-out-$(date +%Y%m%d-%H%M%S)"
+lscpu -e
+python -m unittest discover -s tools/release
+bash tools/release/powered.sh "$R" "$PWD/results/validation-04/m4" "$R/m5f-04" "$D"
+python tools/release/report.py "$D/report" "$D/runs"
+```
+
+The local environment file is generated host state. For a fresh build use the [Jazzy setup](../scripts/jazzy/README.md) and substitute the corresponding paths from the earlier validation steps. On GNOME the wrapper checks AC power, requests performance mode and inhibits desktop idling for the job only. Keep the lid open. Explicit suspend can still interrupt the run. The inner script `replicate.sh` can run directly on a dedicated Linux workstation with NVIDIA tools and taskset. It checks system CPU and GPU load every three seconds and requires a minute with CPU at most 15% and GPU at most 20%. It times out after 30 minutes. This startup check cannot exclude later contention. No timing threshold, planner or controller is changed. Each attempt starts at the first episode and uses a new directory.

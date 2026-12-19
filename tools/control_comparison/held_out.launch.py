@@ -28,13 +28,15 @@ def setup(context):
             and sha(scene) == case['scene_sha256']
             and all(p.read_bytes() == data for p, data in derive(case, scene.parent).items()),
             'Unexpected derived scene change')
+    headless = LaunchConfiguration('headless').perform(context)
+    require(headless in ('true','false'), 'Invalid viewer mode')
     context.launch_configurations.update(preflight_dir=suite['preflight'], fixture=fixture,
-                                         arrival=case['arrival'], headless='false')
+                                         arrival=case['arrival'], headless=headless)
     spec = importlib.util.spec_from_file_location('selector_launch', HERE.parent / 'M5D-live-selector/m5d.launch.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     nodes = module.installed_launch('panda_m4d.launch.py').setup(context)
-    replacements = module.installed_launch('panda_m4a.launch.py').build_nodes(scene.parent, label, 'false')
+    replacements = module.installed_launch('panda_m4a.launch.py').build_nodes(scene.parent, label, headless)
     for index in (0, 3, 4):
         require(nodes[index].node_executable == replacements[index].node_executable, 'Launch order differs')
         nodes[index] = replacements[index]
@@ -43,4 +45,5 @@ def setup(context):
 
 def generate_launch_description():
     return LaunchDescription([DeclareLaunchArgument('suite_dir'), DeclareLaunchArgument('case_file'),
+                              DeclareLaunchArgument('headless', default_value='false'),
                               OpaqueFunction(function=setup)])
